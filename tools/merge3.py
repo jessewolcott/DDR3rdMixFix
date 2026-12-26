@@ -1,0 +1,471 @@
+"""Add the songs a 3rd-era game is missing, from the other 3rd-era discs (see docs/merge-plan.md).
+
+    python tools/merge3.py k2   [--out Source/out/k2]        # Korea 2 + 17 songs, then fixes 1-4
+    python tools/merge3.py plus [--out Source/out/plus_dvd]  # SuperDisc PLUS image + missing songs
+    python tools/merge3.py k2 --dry-run                      # print the plan only
+
+For every added song it copies, from a donor game:
+  * the six flash files data/mdb/<code>/<code>{.cms,.lmp,.per,_cd.cmt,_ta.cmt,_bk.cmt}, raw;
+  * its 56-byte music-database record, renumbered (song number, audio numbers, sort slot);
+  * its two CD audio files (full song, preview) with their decryption keys.
+
+Program changes (the only layout change; all found by pattern, logged in merge.txt):
+  * the audio table {path, key, key2} grows past its stock count. It moves into the area that
+    held the path strings, and the strings (stock + new) move into the old table area plus what
+    is left of the string area. The count limits in the audio code (slti/sltiu count) are raised.
+  * the per-audio-file state array (16 bytes per entry, in BSS) grows with the table, so it
+    moves to unused low RAM (below the program, 0x8000c400).
+  * the music database buffer (stock 0x1500 bytes = 96 records) moves to unused low RAM
+    (0x8000ac00, 0x1800 bytes = 109 records), as 107 records do not fit.
+Then the fixes (tools/fix3.py) are applied and the boot checksum resealed.
+
+Writes OUT/GAME.DAT, OUT/CARD.DAT, OUT/DA2/ (the added songs' CD audio, a second folder:
+the program's CD directory reader takes at most 4 sectors of a folder, ~185 files),
+OUT/merge.txt (what came from where) and OUT/patches.txt. All of it is Konami data: Source/ only.
+"""
+import argparse
+import os
+import shutil
+import struct
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "lib"))
+
+import audiotab  # noqa: E402
+import ddrfs  # noqa: E402
+import fix3  # noqa: E402
+import mips  # noqa: E402
+import reloc  # noqa: E402
+import versions  # noqa: E402
+from flashw import FlashWriter  # noqa: E402
+from iso9660 import Iso  # noqa: E402
+
+REC = 56
+EXTRA_DIR = "DA2"         # CD folder of the added songs' audio (makedisc renames it per game)
+SUFFIXES = (".cms", ".lmp", ".per", "_cd.cmt", "_ta.cmt", "_bk.cmt")
+LOW_RAM = (0x8000AC00, 0x8000E000)   # stays zero in every RAM dump of a Korea 2 session (merge-plan.md)
+
+# songs each target lacks, and where they come from. 3rd Asia (the "3rd" version) is the closest
+# relative of Korea 2 for the 3rdMIX songs; PLUS is the only source of its own songs.
+PLAN = {
+    "k2": [("cans", "3rd"), ("etup", "3rd"), ("love", "3rd"), ("stom", "3rd"), ("tubt", "3rd"),
+           ("upan", "3rd"), ("xana", "3rd"),
+           ("afte", "plus"), ("bumb", "plus"), ("cuti", "plus"), ("gimm", "plus"), ("kher", "plus"),
+           ("luvm", "plus"), ("theb", "plus"), ("thin", "plus"), ("this", "plus"), ("virt", "plus")],
+    # PLUS lacks Korea 2's nine Korean songs, and its STRICTLY BUSINESS record is a "* sorry *"
+    # placeholder (the song was pulled from PLUS); the 3rdMIX Asia song replaces it
+    "plus": [("kor2", "k2"), ("kor5", "k2"), ("kor6", "k2"), ("kor7", "k2"), ("kor8", "k2"),
+             ("kor9", "k2"), ("kora", "k2"), ("korc", "k2"), ("kord", "k2"), ("stri", "3rd")],
+}
+REPLACE = {"plus": {"stri"}}       # records that exist but are placeholders: replaced in place
+
+
+class Target:
+    """The image being extended: a stock version (k2) or the SuperDisc DVD's PLUS image (plus)."""
+
+    def __init__(self, target):
+        if target == "plus":
+            G = versions.dvd_plus_game()
+            if G is None:
+                raise SystemExit("plus: needs the SuperDisc DVD's PLUS image (Source/work/3rdplus_G.bin)")
+            cpath = os.path.join(versions.WORK, "3rdplus_C.bin")
+            self.G = bytes(G)
+            self.C = open(cpath, "rb").read()
+            self.fs = ddrfs.FlashFS(self.G, self.C)
+            self.prog_hash = next(h for h in self.fs.table if self.fs.raw(h)[:8] == b"PS-X EXE")
+            self.exe = self.fs.raw(self.prog_hash)
+            self.name = "3rdMIX PLUS (SuperDisc DVD image)"
+        else:
+            v = versions.Version(target)
+            self.G, self.C, self.fs, self.prog_hash, self.exe = v.G, v.C, v.fs, v.prog_hash, v.exe
+            self.name = v.cfg["name"]
+
+    def mdb_name(self):
+        for n in ("ja_mdb", "aa_mdb", "ka_mdb", "ua_mdb", "ea_mdb", "kb_mdb", "mdb"):
+            if self.fs.entry(f"data/mdb/{n}.bin"):
+                return f"data/mdb/{n}.bin"
+
+    def records(self):
+        import konami_lz
+        e = self.fs.entry(self.mdb_name())
+        d = self.fs.raw(self.mdb_name())
+        d = konami_lz.decompress(d) if e[2] & 0xFF == 1 else d
+        out = []
+        for i in range(0, len(d) - REC + 1, REC):
+            if d[i] == 0:
+                break
+            out.append(bytes(d[i:i + REC]))
+        return out
+
+
+class Donor:
+    _cache = {}
+
+    @classmethod
+    def get(cls, vid):
+        if vid not in cls._cache:
+            v = versions.Version(vid)
+            v.audio = audiotab.find(v.exe)
+            v.recs = {versions.rec_fields(r)["code"]: r for r in v.records()}
+            cls._cache[vid] = v
+        return cls._cache[vid]
+
+
+def mode_flags(target, donor_flags, code):
+    """Korea 2 flag bits: 1 = 2ndMIX mode, 2 = 3rdMIX mode, 4 = S.S.R. mode (+ character locks)."""
+    if target == "k2":
+        if code in ("stom", "tubt", "love"):
+            return 0x1                 # 2ndMIX songs, listed like Korea 2's other 2ndMIX songs
+        # luvm/thin/this were 2ndMIX-mode songs on PLUS (0x5 there), but with bit 0 set Korea 2
+        # hangs on the loading screen when they are picked in S.S.R. mode (it loads the 2ndMIX
+        # stage set, data/back/trip/, then stops; seen in MAME). List them as 3rdMIX/S.S.R. songs.
+        return 0x6                     # 3rdMIX mode and S.S.R., like Korea 2's 3rdMIX songs
+    if target == "plus":
+        # PLUS bits: 1 = 2ndMIX mode, 2 = 3rdMIX mode, 4 = the PLUS set (its default list, with
+        # PLUS's own Korean songs). Korea 2's Korean songs join that set; STRICTLY BUSINESS is a
+        # 2ndMIX song, as on 3rdMIX Asia.
+        return 0x1 if code == "stri" else 0x4
+    raise ValueError(target)
+
+
+def build(target, out, dry=False):
+    log = []
+    tv = Target(target)
+    G = bytearray(tv.G)
+    C = bytes(tv.C)
+    fs = FlashWriter(G)
+    exe = bytearray(tv.exe)
+    at = audiotab.find(bytes(exe))
+    recs = tv.records()
+    have = {versions.rec_fields(r)["code"] for r in recs}
+    used_nums = {r[6] for r in recs}
+    # new song numbers go above the highest in use: numbers left free in the middle may still be
+    # named by tables in the program (courses, demo) for songs the build dropped
+    free_nums = list(range(max(n for n in used_nums if n < 0x80) + 1, 0x80))
+    songs = [(c, d) for c, d in PLAN[target] if c not in have or c in REPLACE.get(target, ())]
+    log.append(f"target {target}: {len(recs)} records, audio table {at.count} entries at {at.base:08x}, "
+               f"strings {at.str_lo:08x}-{at.str_hi:08x}; adding {len(songs)} songs")
+
+    # sort slot (+20): unique per mode group; new 3rdMIX/S.S.R. songs go after the last one,
+    # 2ndMIX songs keep their donor slot (Korea 2 left exactly their slots free)
+    newmask = 0x6 if target == "k2" else 0x4
+    slot6 = max(r[20] for r in recs if r[12] & newmask) + 1
+    recs = list(recs)
+    new_recs, new_audio, dat_copies = [], [], []
+    nxt = at.count
+    for code, dvid in songs:
+        d = Donor.get(dvid)
+        r = bytearray(d.recs[code])
+        f = versions.rec_fields(r)
+        full_src, prev_src = r[10], r[11]
+        replace = code in have
+        if replace:                    # keep the placeholder's number, group and slot
+            i_old = next(i for i, x in enumerate(recs) if versions.rec_fields(x)["code"] == code)
+            o = recs[i_old]
+            num = o[6]
+            r[7], r[20] = o[7], o[20]
+        else:
+            num = free_nums.pop(0)
+        r[6] = r[9] = num
+        r[10], r[11] = nxt, nxt + 1
+        flags = mode_flags(target, r[12], code)
+        r[12] = flags
+        r[13:16] = b"\0\0\0" if dvid in ("plus", "k2") else r[13:16]
+        if flags & newmask and not replace:
+            r[20] = slot6
+            slot6 += 1
+        r[21] = 0                      # +21 is a per-build marker for the Korean songs; not carried
+        if target == "plus" and code.startswith("kor"):
+            r[7] = 251                 # PLUS's group for its own Korean songs (Korea 2 uses 0)
+        if replace:
+            recs[i_old] = bytes(r)
+        else:
+            new_recs.append(bytes(r))
+        for src in (full_src, prev_src):
+            k1, k2 = d.audio.entries[src]
+            new_audio.append((k1, k2))
+            dat_copies.append((dvid, src, nxt))
+            nxt += 1
+        # flash files
+        files = []
+        for s in SUFFIXES:
+            name = f"data/mdb/{code}/{code}{s}"
+            e = d.fs.entry(name)
+            assert e is not None, f"{dvid} has no {name}"
+            sec, dev, fl, size = e
+            files.append((name, d.fs.raw(name), fl))
+        if not dry:
+            for name, data, fl in files:
+                fs.put(name, bytes(data), fl)
+        log.append(f"{code:5} {f['title'][:34]:34} from {dvid:4}{' (replaces placeholder)' if replace else ''}: num {num:3}, flags {flags:#x}, slot {r[20]:#x}, "
+                   f"audio {d.cfg['name']} D{full_src:04d}/D{prev_src:04d} -> D{r[10]:04d}/D{r[11]:04d}, "
+                   f"{sum(len(x[1]) for x in files)} B of flash files")
+    total = nxt
+    log.append(f"audio entries {at.count} -> {total}; records {len(recs)} -> {len(recs) + len(new_recs)}")
+
+    # ---- program: audio table, strings, state array, mdb buffer ----
+    p = mips.Prog(bytes(exe))
+    nrec = len(recs) + len(new_recs) + 1
+    lay = low_ram_layout(total, total - at.count, nrec)
+    tab_refs = p.refs(at.base)
+    lo_mod, hi_mod = min(tab_refs) - 0x600, max(tab_refs) + 0x800
+    state = find_state_array(p, tab_refs, at.count)
+    bounds = [a for a in range(lo_mod, hi_mod, 4)
+              if (p.w(a) >> 26) in (0x0A, 0x0B) and (p.w(a) & 0xFFFF) in (at.count, at.count + 1)]
+    mdb_buf, mdb_size = find_mdb_buffer(p, tv.mdb_name())
+    log.append(f"audio table {at.base:08x} ({at.count} x 12 B) -> {lay['table']:08x} ({total} x 12 B); "
+               f"new path strings at {lay['strings']:08x}")
+    log.append(f"state array {state:08x} ({16 * at.count:#x} B) -> {lay['state']:08x} ({16 * total:#x} B)")
+    log.append(f"mdb buffer {mdb_buf:08x} ({mdb_size:#x} B) -> {lay['mdb']:08x} ({lay['mdb_size']:#x} B)")
+    log.append("count limits: " + ", ".join(f"{a:08x} {p.w(a) & 0xFFFF:#x}" for a in bounds))
+    if dry:
+        print("\n".join(log))
+        return
+    # the block the entry stub copies to low RAM: table, then the new path strings
+    blob = bytearray()
+    for i, (k1, k2) in enumerate(at.entries):
+        blob += struct.pack("<III", at.ptr(i), k1, k2)
+    for i, (k1, k2) in enumerate(new_audio):
+        blob += struct.pack("<III", lay["strings"] + 16 * i, k1, k2)
+    assert len(blob) == lay["strings"] - lay["table"]
+    for i in range(at.count, total):
+        blob += f"/{EXTRA_DIR}/D{i:04d}.DAT".encode().ljust(16, b"\0")
+    plog = []
+    reloc.repoint(exe, at.base, at.end, lay["table"], plog)
+    reloc.repoint(exe, state, state + 16 * at.count, lay["state"], plog)
+    reloc.repoint(exe, mdb_buf, mdb_buf + mdb_size, lay["mdb"], plog)
+    for a in bounds:
+        o = p.off(a)
+        w = struct.unpack_from("<I", exe, o)[0]
+        lim = (w & 0xFFFF) - at.count + total
+        struct.pack_into("<I", exe, o, (w & 0xFFFF0000) | lim)
+        plog.append(f"limit {a:08x}: {w & 0xFFFF:#x} -> {lim:#x}")
+    # the record-count loop after the database load (k2 8008c478 `slti a0,0x60`: 96 records)
+    lim_at = find_record_limit(p, mdb_buf)
+    cap = lay["mdb_size"] // REC - 1
+    w = p.w(lim_at)
+    struct.pack_into("<I", exe, p.off(lim_at), (w & 0xFFFF0000) | cap)
+    plog.append(f"record limit {lim_at:08x}: {w & 0xFFFF:#x} -> {cap:#x}")
+    # the flash file table is copied to RAM at boot: 8 sectors, at most 0x400 entries (k2 at
+    # 0x800ff890). With more files it moves to FILE_TABLE_RAM and reads 16 sectors / 0x800 entries.
+    plog += patch_file_table(exe, p)
+    exe, slog = add_entry_stub(exe, bytes(blob), lay["table"])
+    log += plog + slog
+    # program back into flash (raw; it grew, so it may move to a free run)
+    fs.put(tv.prog_hash, bytes(exe), 0)
+    # music database: stock records + new ones + an empty terminator, stored raw
+    mdb = b"".join(recs) + b"".join(new_recs)
+    mdb += b"\0" * REC
+    fs.put(tv.mdb_name(), mdb, 0)
+    fs.write_table()
+    log.append(f"flash: {len(fs.table)} files, {fs.free_sectors() * 0x800 / 1e6:.2f} MB free below the checksum")
+
+    os.makedirs(out, exist_ok=True)
+    gpath = os.path.join(out, "GAME.DAT")
+    cpath = os.path.join(out, "CARD.DAT")
+    open(gpath + ".merged", "wb").write(G)
+    open(cpath + ".merged", "wb").write(C)
+    # CD audio of the added songs: a second folder (the program's CD directory reader takes at
+    # most 4 sectors of a folder, about 185 files, so they cannot join DAT/). The stock folder
+    # is left as it is on the game disc.
+    shutil.rmtree(os.path.join(out, "DAT"), ignore_errors=True)
+    dat = os.path.join(out, EXTRA_DIR)
+    shutil.rmtree(dat, ignore_errors=True)
+    os.makedirs(dat)
+    for dvid, src, dst in dat_copies:
+        data = Donor.get(dvid).game_iso.read_file(f"DAT/D{src:04d}.DAT")
+        open(os.path.join(dat, f"D{dst:04d}.DAT"), "wb").write(data)
+    log.append(f"CD: {len(dat_copies)} new files -> {dat} (read as /{EXTRA_DIR}/; the stock DAT/ is unchanged)")
+    with open(os.path.join(out, "merge.txt"), "w", encoding="utf-8") as f:
+        f.write("\n".join(log) + "\n")
+    print("\n".join(log))
+    return gpath + ".merged", cpath + ".merged"
+
+
+def low_ram_layout(total, new_paths, nrec):
+    """Places, in the unused low RAM below the program: audio table, new path strings, state
+    array (16 B per audio file), music database buffer."""
+    a = LOW_RAM[0]
+    lay = {"table": a}
+    a += 12 * total
+    lay["strings"] = a
+    a += 16 * new_paths
+    a = (a + 0xFF) & ~0xFF
+    lay["state"] = a
+    a += 16 * total
+    a = (a + 0xFF) & ~0xFF
+    lay["mdb"] = a
+    lay["mdb_size"] = (nrec * REC + 0xFF) & ~0xFF
+    a += lay["mdb_size"]
+    assert a <= LOW_RAM[1], f"low RAM layout ends at {a:08x}, past {LOW_RAM[1]:08x}"
+    lay["end"] = a
+    return lay
+
+
+def _i(op, rs, rt, imm):
+    return (op << 26) | (rs << 21) | (rt << 16) | (imm & 0xFFFF)
+
+
+def add_entry_stub(exe, blob, dst):
+    """Append blob + a copy loop to the program and make the loop its entry point.
+
+    The program's own entry (crt0) clears BSS from the end of its data, which covers anything
+    appended to the file, so the stub copies the blob to dst (low RAM) first, then jumps to the
+    original entry. Returns the new program bytes and log lines."""
+    exe = bytearray(exe)
+    base = struct.unpack_from("<I", exe, 0x18)[0]
+    pc0 = struct.unpack_from("<I", exe, 0x10)[0]
+    end = base + len(exe) - 0x800
+    src = end
+    blob = blob + b"\0" * (-len(blob) % 4)
+    code_at = src + len(blob)
+    src_end = code_at
+    def hl(v):
+        return (v + 0x8000) >> 16, v & 0xFFFF
+    T0, T1, T2, T3, AT = 8, 9, 10, 11, 1
+    c = []
+    for reg, v in ((T0, src), (T1, dst), (T2, src_end)):
+        h, l = hl(v)
+        c += [_i(0x0F, 0, reg, h), _i(0x09, reg, reg, l)]
+    loop = code_at + 4 * len(c)
+    c += [_i(0x23, T0, T3, 0),                    # lw   t3,0(t0)
+          _i(0x09, T0, T0, 4),                    # addiu t0,t0,4
+          _i(0x2B, T1, T3, 0),                    # sw   t3,0(t1)
+          (T0 << 21) | (T2 << 16) | (AT << 11) | 0x2B,   # sltu at,t0,t2
+          ]
+    br = code_at + 4 * len(c)
+    c += [_i(0x05, AT, 0, (loop - (br + 4)) >> 2),  # bne at,zero,loop
+          _i(0x09, T1, T1, 4),                    # addiu t1,t1,4 (delay slot)
+          (0x02 << 26) | ((pc0 >> 2) & 0x3FFFFFF),  # j original entry
+          0]
+    code = b"".join(struct.pack("<I", w) for w in c)
+    exe += blob + code
+    exe += b"\0" * (-(len(exe) - 0x800) % 0x800)
+    struct.pack_into("<I", exe, 0x10, code_at)
+    struct.pack_into("<I", exe, 0x1C, len(exe) - 0x800)
+    return exe, [f"entry stub at {code_at:08x}: copy {len(blob)} B from {src:08x} to {dst:08x}, "
+                 f"then j {pc0:08x}; program {end - base + 0x800:#x} -> {len(exe):#x} B"]
+
+
+def find_state_array(p, tab_refs, count):
+    """The BSS array the audio code indexes by audio number * 16 (k2: 0x8014a040): the pointer
+    that the init loop (the first `slti ..,count` near the table code) steps by 0x10."""
+    lo, hi = min(tab_refs) - 0x600, max(tab_refs) + 0x800
+    W = reloc._words(p.raw)
+    for a in range(lo, hi, 4):
+        w = p.w(a)
+        if (w >> 26) in (0x0A, 0x0B) and (w & 0xFFFF) == count:
+            for b in range(a, a + 16, 4):       # addiu rN,rN,0x10 next to the loop branch
+                x = p.w(b)
+                if x >> 26 == 0x09 and (x & 0xFFFF) == 0x10 and (x >> 21) & 31 == (x >> 16) & 31:
+                    rn = (x >> 16) & 31
+                    for c in range(a - 4, a - 0x80, -4):   # rN = lui/addiu before the loop
+                        y = p.w(c)
+                        if y >> 26 == 0x09 and (y >> 16) & 31 == rn and (y >> 21) & 31 != rn:
+                            rx = (y >> 21) & 31
+                            for d in range(c - 4, c - 0x40, -4):
+                                z = p.w(d)
+                                if z >> 26 == 0x0F and (z >> 16) & 31 == rx:
+                                    return ((z & 0xFFFF) << 16) + reloc._s16(y & 0xFFFF) & 0xFFFFFFFF
+    raise RuntimeError("audio state array not found")
+
+
+FILE_TABLE_RAM = 0x803B0000   # 0x803a0000-0x803e0000 stays zero in every RAM dump (merge-plan.md)
+
+
+def patch_file_table(exe, p):
+    """Move the boot-time RAM copy of the flash file table and let it hold 0x800 entries."""
+    # the lookup raises FLASH ROM FILE ACCESS ERROR; find the loader: `addiu a1,zero,8` +
+    # `sltiu v1,0x400` in the function that forms the table address and calls the sector reader
+    out = []
+    W = reloc._words(p.raw)
+    for i, w in enumerate(W):
+        if w == 0x2C620400:                              # sltiu v0,v1,0x400
+            a = p.base + 4 * i
+            lo = a - 0x60
+            sets = [b for b in range(lo, a, 4) if p.w(b) == 0x24050008]   # addiu a1,zero,8
+            forms = []
+            for b in range(lo, a, 4):
+                x = p.w(b)
+                if x >> 26 == 0x0F:
+                    forms += [ea for _, ea in reloc.lui_uses(W, (b - p.base) // 4)]
+            if len(sets) == 1 and forms:
+                buf = forms[0]
+                o = p.off(a)
+                struct.pack_into("<I", exe, o, 0x2C620800)
+                struct.pack_into("<I", exe, p.off(sets[0]), 0x24050010)
+                reloc.repoint(exe, buf, buf + 0x4000, FILE_TABLE_RAM, out)
+                out.append(f"file table: RAM copy {buf:08x} (8 sectors, 0x400 entries) -> {FILE_TABLE_RAM:08x} "
+                           f"(16 sectors, 0x800 entries); {sets[0]:08x} a1 8->16, {a:08x} 0x400->0x800")
+                return out
+    raise RuntimeError("file table loader not found")
+
+
+def find_record_limit(p, mdb_buf):
+    """`slti rN,limit` in the loop that counts records after the load (stride 0x38)."""
+    for ref in p.refs(mdb_buf):
+        for a in range(ref, ref + 0x80, 4):
+            w = p.w(a)
+            if w >> 26 == 0x0A and p.w(a + 8) >> 26 == 0x09 and p.w(a + 8) & 0xFFFF == REC:
+                return a
+    raise RuntimeError("record-count limit not found")
+
+
+def find_mdb_buffer(p, mdb_name):
+    """Buffer the music database is read into: the lui/addiu in the loader called with its name."""
+    name_addr = p.raw.find(mdb_name.encode() + b"\0") - 0x800 + p.base
+    ref = p.refs(name_addr)[0]
+    # jal loader; addiu a0,... (delay slot) — the loader forms the buffer address
+    j = p.w(ref - 4)
+    loader = ((j & 0x3FFFFFF) << 2) | 0x80000000
+    W = reloc._words(p.raw)
+    for a in range(loader, loader + 0x40, 4):
+        i = (a - p.base) // 4
+        if W[i] >> 26 == 0x0F:
+            for jj, ea in reloc.lui_uses(W, i):
+                if 0x80100000 <= ea < 0x80200000:
+                    # buffer size: up to the next address the program forms above it
+                    nxt = min(t for t in all_targets(W, p.base) if t > ea)
+                    return ea, nxt - ea
+    raise RuntimeError("music database buffer not found")
+
+
+_targets = None
+
+
+def all_targets(W, base):
+    global _targets
+    if _targets is None:
+        t = set()
+        for i, w in enumerate(W):
+            if w >> 26 == 0x0F:
+                for j, ea in reloc.lui_uses(W, i):
+                    t.add(ea)
+        _targets = sorted(t)
+    return _targets
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("target", choices=sorted(PLAN))
+    ap.add_argument("--out")
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--no-fixes", action="store_true")
+    a = ap.parse_args()
+    out = a.out or os.path.join(versions.SOURCE, "out", {"plus": "plus_dvd"}.get(a.target, a.target))
+    r = build(a.target, out, a.dry_run)
+    if a.dry_run or not r:
+        return
+    g, c = r
+    fixes = {"k2": ["ssr", "style", "vivid", "hidden"], "plus": ["style", "hidden"]}[a.target]
+    if a.no_fixes:
+        fixes = []
+    fix3.apply(a.target, fixes, out, base_g=g, base_c=c)
+    os.remove(g)
+    os.remove(c)
+
+
+if __name__ == "__main__":
+    main()

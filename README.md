@@ -1,3 +1,174 @@
 # DDR3rdMixFix
 
-Quality-of-life fixes for a SuperDisc mix. Konami data goes in `Source/`, which is git-ignored and never committed.
+I fixed things that annoyed me about DDR 3rdMIX.
+
+3rdMIX came in five flavours: 3rdMIX, Ver.KOREA, Ver.KOREA2, 3rdMIX PLUS and DDR USA. Every one of
+them is missing songs the others have, and the best one (Ver.KOREA2) hides its best features
+behind button codes. So:
+
+1. **STEP STEP REVOLUTION by default.** SSR mode is the good one, and you had to punch in
+   ◄◄◄►►►◄► before pressing Start to get it. Now the game **boots straight into SSR**. The original
+   3rdMIX mode is still there behind ◄►◄, and 2ndMIX mode behind ◄◄►►.
+2. **The play-style menu always shows.** SINGLE, VERSUS, UNISON and DOUBLE used to need Left+Right
+   held while you pressed Start. Now the pop-up **opens on every Start**.
+3. **VIVID arrows by default.** In SSR mode you got FLAT arrows unless you knew the code. Now it's
+   **VIVID from the start**. The old code switches back to FLAT if that's your thing.
+4. **The AMD remixes are always there.** gentle stress, Jam Jam Reggae, GRADIUSIC CYBER and
+   LUV TO ME (AMD mixes) only appeared if you picked exactly the right pair of characters. Now
+   **all four are on the wheel**, whoever you pick.
+5. **Every song, on one game.** Korea2 and PLUS each now have **all 98 songs** from the five 3rd-era
+   discs. That's 17 more for Korea2 and 10 more for PLUS.
+
+![Korea2 and PLUS with every song, and the omni installer menu](docs/images/all-songs-overview.png)
+
+*Top row, Korea2: La Señorita Virtual (from PLUS) and XANADU (from 3rdMIX) on the wheel, then XANADU
+playing in SSR with VIVID arrows. Bottom row, PLUS: SHOCK (from Korea2) and STRICTLY BUSINESS (back
+from 3rdMIX), then the omni disc's installer menu.*
+
+## The discs
+
+All built from **your own** discs with the SuperDisc installer, and all fit a CD-R:
+
+| Disc | What it installs | Size |
+|---|---|---|
+| `DDR3rdKorea2Fix` | 3rdMIX Ver.KOREA2: all 98 songs and all four fixes | 211.5 MB |
+| `DDR3rdPlusFix` | 3rdMIX PLUS: all 98 songs, the play-style menu and the AMD remixes | 211.5 MB |
+| `DDR3rdMixOmni` | Both. Pick one from the installer menu | 359.9 MB |
+
+Install it like any 573 mix and leave the disc in: the game reads its songs from it.
+
+PLUS gets fewer fixes because it has fewer to fix. PLUS has no SSR mode or VIVID arrows, so
+there's nothing to default.
+
+**DDR USA is on hold.** Its boot program needs DDR USA's own security cassette, so it isn't part
+of the set.
+
+## What's here (and what isn't)
+
+This repo has **tools and documentation only**. No Konami data is in it and none ever will be.
+Every game file, extracted image and built disc lives in `Source/`, which is git-ignored. Even the
+few program bytes some fixes need are read from your discs when the tools run, not stored here.
+You bring your own 3rdMIX discs and your own SuperDisc DVD (for its installer). I don't host the
+disc images anywhere, so please don't ask.
+
+## Quick start
+
+```
+# 1. Put your discs in Source/ (the expected paths are in tools/versions.py):
+#    Ver.KOREA2, 3rdMIX, Ver.KOREA, 3rdMIX PLUS (and USA, for the song matrix) ISOs,
+#    plus your SuperDisc DVD's PSX.EXE
+
+# 2. Merge every song into each game, with the fixes
+python tools/merge3.py k2        # Korea2 -> Source/out/k2
+python tools/merge3.py plus      # PLUS   -> Source/out/plus_dvd
+
+# 3. Build the three discs
+python tools/disc/build3rdfix.py # -> Source/out/discs/<name>/<name>.iso (+ .cue, .chd for MAME)
+```
+
+Then burn and install. [docs/installer.md](docs/installer.md) covers it: DIP 4 off to install,
+on to play, hold TEST on the first boot.
+
+## The fixes in pictures
+
+Stock Korea2 boots to the 3rdMIX title. The fixed one boots to STEP STEP REVOLUTION. ◄►◄ on the
+title still gets you 3rdMIX mode:
+
+![Stock title vs SSR by default](docs/images/ssr-default-boot.png)
+
+All four AMD remixes on the wheel with the default characters (stock shows only gentle stress):
+
+![The four AMD remixes](docs/images/amd-remixes.png)
+
+## Where the extra songs came from
+
+| Added to | Songs | From |
+|---|---|---|
+| Korea2 | IF YOU CAN SAY GOODBYE, GET UP, GET UP AND DANCE, XANADU | 3rdMIX |
+| Korea2 | LOVE, stomp to my beat, TUBTHUMPING (in 2ndMIX mode, as on 3rdMIX) | 3rdMIX |
+| Korea2 | AFTER THE GAME OF LOVE, BUMBLE BEE, CUTIE CHASER, GIMME GIMME GIMME, HERO (KCP DISCOTIQUE MIX), TRIP MACHINE (luv mix), DROP THE BOMB, think ya better D, LOVE THIS FEELIN', La Senorita Virtual | 3rdMIX PLUS |
+| PLUS | GAGAAI, ROSE, HOGISIM, SHOCK, STARIAN, GYOUNG GO, BEAUTIFUL 21C, GIMME GIMME, MASK TIME | Ver.KOREA2 |
+| PLUS | STRICTLY BUSINESS (PLUS dropped it; it's back, in 2ndMIX mode) | 3rdMIX |
+
+Making room took more than copying files. Each game's audio table grew to 204 entries and moved to
+free memory, along with the song database and the per-song state. The flash file-table copy got
+bigger, and the new audio goes in a second CD folder. [docs/merge-plan.md](docs/merge-plan.md) has
+every address and why.
+
+One catch: **the added songs don't save scores.** They sit past the game's 80-song score table. They
+play fine, the same way Korea2's own Korean songs already worked.
+
+## How I know it works
+
+All in MAME, on the System 573 machine from my DDRShine project:
+
+- **Korea2**, full install from the disc:
+  - the boot check passes and it boots in SSR with VIVID;
+  - every added song and all four AMD remixes are on the wheel;
+  - played: La Señorita Virtual, XANADU, TUBTHUMPING (2ndMIX mode) and stock SHOCK. An earlier build
+    also played DROP THE BOMB, think ya better D, LOVE THIS FEELIN', TRIP MACHINE (luv mix) and
+    IF YOU CAN SAY GOODBYE.
+- **PLUS:**
+  - the boot check passes, and the nine Korea2 songs and the AMD remixes are on the wheel;
+  - played: SHOCK, ROSE, STRICTLY BUSINESS, LUV TO ME (AMD MIX) and stock BUMBLE BEE.
+- **Omni:** both entries install and boot. Korea2 plays XANADU and PLUS plays SHOCK.
+
+**Not tested yet:**
+- every added song (a sample was played);
+- DOUBLE charts;
+- a real cabinet.
+
+If you burn one and try it, I'd love to hear how it goes.
+
+## Things I looked into and left alone
+
+- **DDR USA** is a different engine from Korea2, closer to PLUS. Its boot program needs DDR USA's
+  security cassette, so it's on hold. [docs/boot-usa.md](docs/boot-usa.md) has what's known.
+- **VIVID on PLUS (and USA)** isn't a setting to flip. Those versions never had VIVID: it's a
+  colouring choice in Korea2's arrow-drawing code. Porting it means new code in each version's
+  drawing routine. [docs/fix-vivid.md](docs/fix-vivid.md) has what it would take.
+- **What PLUS changed** compared with 3rdMIX:
+  - 10 new songs and the 7 Ver.KOREA songs;
+  - some chart changes;
+  - STRICTLY BUSINESS dropped;
+  - SSR and VIVID gone, with reworked mode codes.
+
+  See [docs/versions.md](docs/versions.md).
+
+## Docs
+
+| Doc | What's in it |
+|---|---|
+| [docs/installer.md](docs/installer.md) | The three discs: building, what's on them, how the installer and run-from-disc work, size budget, burning, cabinet install, every MAME run |
+| [docs/merge-plan.md](docs/merge-plan.md) | The all-songs merge: where each song came from, every program change (tables moved, limits raised), MAME results, the remaining USA work |
+| [docs/fix-ssr-default.md](docs/fix-ssr-default.md) | SSR at boot: the mode byte, the six places that reset it, the title-screen codes |
+| [docs/fix-play-style.md](docs/fix-play-style.md) | The play-style pop-up: the one branch that hid it |
+| [docs/fix-vivid.md](docs/fix-vivid.md) | VIVID by default, and what porting it to PLUS/USA would take |
+| [docs/fix-hidden-remixes.md](docs/fix-hidden-remixes.md) | The AMD remixes: the character-pair checks and the song flags |
+| [docs/versions.md](docs/versions.md) | The five discs compared: engines, the song matrix, what PLUS changed, USA vs Korea2 |
+| [docs/boot-usa.md](docs/boot-usa.md) | DDR USA (on hold) |
+| [docs/testing.md](docs/testing.md) | The MAME harness, the fast flash-write test, and the pitfalls |
+
+## Tools
+
+| Tool | What it does |
+|---|---|
+| `tools/merge3.py` | The all-songs merge for `k2` or `plus`, then the fixes |
+| `tools/fix3.py` | The fixes alone: `list` finds each fix's sites in every version; `apply --version V [--fix ...]` |
+| `tools/disc/build3rdfix.py` | Builds the three discs (`--only k2,plus,omni`) |
+| `tools/disc/makedisc.py` | The installer disc builder underneath it |
+| `tools/versions.py`, `tools/songmatrix.py` | Reads each disc; the cross-version song matrix |
+| `tools/lib/` | Flash filesystem reader and writer, audio table, relocation, MIPS helpers, checksums, ISO 9660, Konami LZ, the SuperDisc menu |
+| `tools/testdisc.py`, `tools/mame3.py`, `tools/flashnv.py`, `tools/mame/` | MAME tests (`flashnv.py` writes a flash image straight into MAME's save, skipping the 15-minute install) |
+
+You need Python 3.10+, Pillow and capstone. For testing, you also need a MAME build with the
+`ddrshine` machine.
+
+## Thanks
+
+This builds on the reverse engineering in my DDRShine project (the 573 flash format, checksums, the
+SuperDisc installer and the MAME harness). The tools copied from it keep their attribution. The
+button codes and the AMD remix character pairs come from RemyWiki.
+
+DanceDanceRevolution is a trademark of Konami. This is a fan project and isn't affiliated with or
+endorsed by Konami.
