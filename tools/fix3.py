@@ -1,7 +1,7 @@
 """Quality-of-life patches for the 3rd-era DDR programs (docs/fix-*.md).
 
     python tools/fix3.py list                         # which fixes apply to which version, with addresses
-    python tools/fix3.py apply --version k2 [--fix ssr style vivid hidden] [--out Source/out/k2]
+    python tools/fix3.py apply --version k2 [--fix ssr style vivid hidden timer] [--seconds 60] [--out Source/out/k2]
     python tools/fix3.py apply --version k2 --base-g G.bin --base-c C.bin --out DIR   # patch other images
 
 Fixes (all program patches; the song database is not touched):
@@ -11,6 +11,8 @@ Fixes (all program patches; the song database is not touched):
   vivid   arrow-skin bit (player options +0x4c bits 4-5) starts at 1 in every mode: VIVID in SSR mode,
           normal arrows in the others (stock: 0 = FLAT in SSR mode)          (3rdMIX Asia, Korea, Korea 2)
   hidden  the four AMD remixes ignore the character check                    (3rdMIX Asia, Korea, Korea 2, PLUS)
+  timer   Select Music gives --seconds N (default 60, at most 99) instead of 15; the pauses
+          (2 s per new song, 3 s of scrolling) stay as stock (docs/wheel-timer.md)      (all five)
 
 Sites are found by code pattern (the Korea 2 code, with address immediates masked), so the same
 patch works on every version whose code matches; `list` shows what was found. Each site's old word
@@ -33,7 +35,9 @@ import mips  # noqa: E402
 import versions  # noqa: E402
 
 NOP = 0x00000000
-FIXES = ("ssr", "style", "vivid", "hidden")
+FIXES = ("ssr", "style", "vivid", "hidden", "timer")
+TIMER_SECONDS = 60          # default for --seconds
+STOCK_LIMIT = 0x1C2         # 450 updates at 30 per second = 15 s
 
 
 def _norm(w):
@@ -108,7 +112,72 @@ def find_hidden(p):
     return out if len(out) == 4 else []
 
 
-def sites(p, fix):
+def _end(p, a):
+    """Address after the first jr ra at or after a."""
+    i = (a - p.base) // 4
+    while p.words[i] != 0x03E00008:
+        i += 1
+    return p.base + 4 * i + 4
+
+
+def _imm(w, v):
+    return (w & 0xFFFF0000) | (v & 0xFFFF)
+
+
+def find_timer(p, seconds=TIMER_SECONDS):
+    """Select Music's limit (docs/wheel-timer.md): 450 updates (0x1c2) at 30 per second. The update
+    function is found by its resting-pause test (slti 0x1f; ..; slti 0x12c), the scene handler as
+    its only caller. 12 immediates change: 11 that are the limit or derived from it, plus the
+    resting-pause cut-off (300 = limit - 150, so the pause still stops when 5 is shown)."""
+    if not 1 <= seconds <= 99:
+        raise SystemExit("--seconds must be 1..99 (the display has two digits)")
+    L = 30 * seconds
+    W = p.words
+    for i in range(len(W) - 2):
+        if W[i] == 0x2862001F and W[i + 2] == 0x2862012C:
+            s = _timer_sites(p, p.base + 4 * i, L)
+            if s:
+                return s
+    return []
+
+
+def _timer_sites(p, rest, L):
+    """The 12 sites if `rest` is in Select Music's update (some versions have the same pause test on
+    another screen; that one doesn't match the counts and is skipped)."""
+    f = p.func_start(rest)
+    e = _end(p, rest)
+    calls = p.calls(f)
+    if len(calls) != 1:
+        return []
+    h = p.func_start(calls[0])
+    he = _end(p, calls[0])
+
+    def slti_1da(w):            # Korea/PLUS: slti v0,v0,0x1da; USA: slti v1,v1,0x1da
+        return w >> 26 == 0x0A and w & 0xFFFF == 0x1DA
+
+    want = [  # (range, match, count, new value, note)
+        ((f, e), 0x288201C2, 1, L, "update: fade-out starts at the limit (slti a0)"),
+        ((f, e), 0x2482FE40, 1, -(L - 2), "update: fade level = counter - (limit - 2)"),
+        ((f, e), 0x240201DF, 1, L + 29, "update: seconds shown = (limit + 29 - counter) / 30"),
+        ((f, e), 0x286201C2, 2, L, "update: event-mode hold / scrolling pause run to the limit"),
+        ((f, e), 0x284201C2, 1, L, "update: time up"),
+        ((f, e), 0x2862012C, 1, L - 150, "update: resting pause stops when 5 is shown"),
+        ((h, he), 0x284201C2, 2, L, "handler: counter < limit? (Start sets it to the limit / unpicked players take the highlighted song)"),
+        ((h, he), 0x240201C2, 2, L, "handler: li limit (counter := limit on Start / counter == limit: time-up sound)"),
+        ((h, he), slti_1da, 1, L + 24, "handler: leave the screen 0.8 s after the limit"),
+    ]
+    out = []
+    for (lo, hi), match, n, val, note in want:
+        hits = [a for a in range(lo, hi, 4) if (match(p.w(a)) if callable(match) else p.w(a) == match)]
+        if len(hits) != n:
+            return []
+        out += [(a, p.w(a), _imm(p.w(a), val), note) for a in hits]
+    return sorted(out)
+
+
+def sites(p, fix, seconds=TIMER_SECONDS):
+    if fix == "timer":
+        return find_timer(p, seconds)
     if fix == "style":
         return find_style(p)
     if fix == "hidden":
@@ -131,7 +200,7 @@ def program_offset(fs, prog_hash):
     return sec * 0x800
 
 
-def apply(vid, fixes, out, base_g=None, base_c=None):
+def apply(vid, fixes, out, base_g=None, base_c=None, seconds=TIMER_SECONDS):
     v = versions.Version(vid)
     G = bytearray(open(base_g, "rb").read() if base_g else v.G)
     C = bytes(open(base_c, "rb").read() if base_c else v.C)
@@ -141,7 +210,7 @@ def apply(vid, fixes, out, base_g=None, base_c=None):
     assert bytes(G[poff:poff + len(v.exe)]) == v.exe or base_g, "image program differs from the version's"
     done = []
     for fix in fixes:
-        s = sites(p, fix)
+        s = sites(p, fix, seconds)
         if not s:
             print(f"{vid}: {fix} does not apply (sites not found)")
             continue
@@ -178,6 +247,7 @@ def main():
     a.add_argument("--out")
     a.add_argument("--base-g")
     a.add_argument("--base-c")
+    a.add_argument("--seconds", type=int, default=TIMER_SECONDS, help="timer fix: Select Music seconds (1-99)")
     x = ap.parse_args()
     if x.cmd == "list":
         for vid in versions.VERSIONS:
@@ -186,7 +256,8 @@ def main():
                 s = sites(p, fix)
                 print(f"{vid:5} {fix:7} " + (", ".join(f"{a:08x}" for a, *_ in s) if s else "-"))
     else:
-        apply(x.version, x.fix, x.out or os.path.join(versions.SOURCE, "out", x.version), x.base_g, x.base_c)
+        apply(x.version, x.fix, x.out or os.path.join(versions.SOURCE, "out", x.version), x.base_g, x.base_c,
+              x.seconds)
 
 
 if __name__ == "__main__":

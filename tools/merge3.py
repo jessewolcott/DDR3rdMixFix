@@ -1,7 +1,7 @@
 """Add the songs a 3rd-era game is missing, from the other 3rd-era discs (see docs/merge-plan.md).
 
-    python tools/merge3.py k2   [--out Source/out/k2]        # Korea 2 + 17 songs, then fixes 1-4
-    python tools/merge3.py plus [--out Source/out/plus_dvd]  # SuperDisc PLUS image + missing songs
+    python tools/merge3.py k2   [--out Source/out/k2]        # Korea 2 + 17 songs, then fixes 1-4 and the 60 s timer
+    python tools/merge3.py plus [--out Source/out/plus_dvd]  # SuperDisc PLUS image + missing songs, style, hidden, timer
     python tools/merge3.py k2 --dry-run                      # print the plan only
 
 For every added song it copies, from a donor game:
@@ -459,7 +459,7 @@ def main():
     if a.dry_run or not r:
         return
     g, c = r
-    fixes = {"k2": ["ssr", "style", "vivid", "hidden"], "plus": ["style", "hidden"]}[a.target]
+    fixes = {"k2": ["ssr", "style", "vivid", "hidden", "timer"], "plus": ["style", "hidden", "timer"]}[a.target]
     if a.no_fixes:
         fixes = []
     fix3.apply(a.target, fixes, out, base_g=g, base_c=c)

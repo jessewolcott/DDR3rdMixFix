@@ -18,6 +18,9 @@ behind button codes. So:
    **all four are on the wheel**, whoever you pick.
 5. **Every song, on one game.** Korea2 and PLUS each now have **all 98 songs** from the five 3rd-era
    discs. That's 17 more for Korea2 and 10 more for PLUS.
+6. **The song wheel gives you 15 seconds.** With 98 songs on the wheel, that's not enough to find
+   anything. Now it's **60 seconds**, on both games. The little pauses the game already gave you
+   (2 s for each new song you stop on, 3 s of scrolling) are still there.
 
 ![Korea2 and PLUS with every song, and the omni installer menu](docs/images/all-songs-overview.png)
 
@@ -25,14 +28,19 @@ behind button codes. So:
 playing in SSR with VIVID arrows. Bottom row, PLUS: SHOCK (from Korea2) and STRICTLY BUSINESS (back
 from 3rdMIX), then the omni disc's installer menu.*
 
+![60 seconds on Select Music](docs/images/wheel-timer-60.png)
+
+*60 on the clock with LOVE THIS FEELIN' (from PLUS) on Korea2's wheel, 32 left half a minute later,
+and 60 on PLUS.*
+
 ## The discs
 
 All built from **your own** discs with the SuperDisc installer, and all fit a CD-R:
 
 | Disc | What it installs | Size |
 |---|---|---|
-| `DDR3rdKorea2Fix` | 3rdMIX Ver.KOREA2: all 98 songs and all four fixes | 211.5 MB |
-| `DDR3rdPlusFix` | 3rdMIX PLUS: all 98 songs, the play-style menu and the AMD remixes | 211.5 MB |
+| `DDR3rdKorea2Fix` | 3rdMIX Ver.KOREA2: all 98 songs, all four fixes and the 60 s song wheel | 211.5 MB |
+| `DDR3rdPlusFix` | 3rdMIX PLUS: all 98 songs, the play-style menu, the AMD remixes and the 60 s song wheel | 211.5 MB |
 | `DDR3rdMixOmni` | Both. Pick one from the installer menu | 359.9 MB |
 
 Install it like any 573 mix and leave the disc in: the game reads its songs from it.
@@ -112,6 +120,14 @@ All in MAME, on the System 573 machine from my DDRShine project:
   - the boot check passes, and the nine Korea2 songs and the AMD remixes are on the wheel;
   - played: SHOCK, ROSE, STRICTLY BUSINESS, LUV TO ME (AMD MIX) and stock BUMBLE BEE.
 - **Omni:** both entries install and boot. Korea2 plays XANADU and PLUS plays SHOCK.
+- **The 60 s wheel**, fresh installs of all three discs:
+  - Korea2 and PLUS both open Select Music on 60 and count down with nobody touching anything.
+    Time runs out about 62 s after the wheel opens (60 s plus the game's own 2 s pause), and the
+    highlighted song plays.
+  - Korea2 still boots in SSR, opens the play-style menu, and shows VIVID. The added songs and all
+    four AMD remixes are on the wheel.
+  - Omni's PLUS entry shows 60 too.
+  - The screens before Select Music still give you their own 15 s.
 
 **Not tested yet:**
 - every added song (a sample was played);
@@ -147,6 +163,7 @@ If you burn one and try it, I'd love to hear how it goes.
 | [docs/fix-hidden-remixes.md](docs/fix-hidden-remixes.md) | The AMD remixes: the character-pair checks and the song flags |
 | [docs/versions.md](docs/versions.md) | The five discs compared: engines, the song matrix, what PLUS changed, USA vs Korea2 |
 | [docs/boot-usa.md](docs/boot-usa.md) | DDR USA (on hold) |
+| [docs/wheel-timer.md](docs/wheel-timer.md) | The Select Music timer: 15 s in every stock version, the pauses that stretch it, event mode, and our 60 s patch |
 | [docs/testing.md](docs/testing.md) | The MAME harness, the fast flash-write test, and the pitfalls |
 
 ## Tools
@@ -154,7 +171,7 @@ If you burn one and try it, I'd love to hear how it goes.
 | Tool | What it does |
 |---|---|
 | `tools/merge3.py` | The all-songs merge for `k2` or `plus`, then the fixes |
-| `tools/fix3.py` | The fixes alone: `list` finds each fix's sites in every version; `apply --version V [--fix ...]` |
+| `tools/fix3.py` | The fixes alone: `list` finds each fix's sites in every version; `apply --version V [--fix ...] [--seconds N]` |
 | `tools/disc/build3rdfix.py` | Builds the three discs (`--only k2,plus,omni`) |
 | `tools/disc/makedisc.py` | The installer disc builder underneath it |
 | `tools/versions.py`, `tools/songmatrix.py` | Reads each disc; the cross-version song matrix |

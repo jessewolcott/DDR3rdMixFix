@@ -17,8 +17,11 @@ What each game gets:
 
 * **Songs:** the merged all-songs library, `tools/merge3.py` ([merge-plan.md](merge-plan.md)).
 * **Fixes:** `tools/fix3.py` and `docs/fix-*.md`.
-  * Korea 2: S.S.R. mode at boot, the play-style pop-up, VIVID by default, the AMD remixes.
-  * PLUS: the play-style pop-up and the AMD remixes. PLUS has no mode select or VIVID to change.
+  * Korea 2: S.S.R. mode at boot, the play-style pop-up, VIVID by default, the AMD remixes, a 60 s
+    Select Music timer.
+  * PLUS: the play-style pop-up, the AMD remixes and the 60 s Select Music timer. PLUS has no mode
+    select or VIVID to change.
+  * The timer is `docs/wheel-timer.md`.
 
 **DDR USA is on hold.** It does not boot on these discs, because its boot program requires DDR
 USA's own security cassette. It is not on the omni disc and not in the default build.
@@ -272,7 +275,8 @@ Setup:
   (`docs/testing.md`).
 * The graphical menu's "INSTALL MIX?" confirm screen needs `DDRS_CONFIRM=1`.
 
-Screenshots: `Source/review/3rd_allsongs/` (git-ignored).
+Screenshots: `Source/review/3rd_allsongs/` and, for the 60 s timer builds,
+`Source/review/wheel-timer-60/` (git-ignored).
 
 | Disc, entry | Install | Boot | Seen |
 |---|---|---|---|
@@ -280,6 +284,9 @@ Screenshots: `Source/review/3rd_allsongs/` (git-ignored).
 | `DDR3rdPlusFix` (all songs; disc image flashed into a PLUS install) | (`flashnv.py`) | BOOT CHECK, NOW LOADING | the nine Korea 2 songs and AMD remixes on the wheel; SHOCK, ROSE, STRICTLY BUSINESS (2ndMIX mode), BUMBLE BEE and LUV TO ME (AMD MIX) play |
 | `DDR3rdMixOmni`, entry 0 (Korea2) | all chips OK | as above | XANADU plays |
 | `DDR3rdMixOmni`, entry 1 (PLUS) | all chips OK | as above | SHOCK plays |
+| `DDR3rdKorea2Fix`, 60 s timer build (fresh install) | all chips OK | as above | SSR title, play-style pop-up, VIVID; Select Music shows 60 and times out 62.2 s after it opens, then SHOCK plays; LOVE THIS FEELIN', XANADU and all four AMD remixes on the wheel |
+| `DDR3rdPlusFix`, 60 s timer build (fresh install) | all chips OK | as above | Select Music shows 60, times out at 62.2 s, BUMBLE BEE plays |
+| `DDR3rdMixOmni` entry 1 (PLUS), 60 s timer build | all chips OK | as above | Select Music shows 60 |
 
 Earlier stock-song builds also showed the play-style pop-up with nothing held, on both games.
 
