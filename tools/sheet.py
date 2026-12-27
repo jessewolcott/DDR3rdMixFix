@@ -1,4 +1,12 @@
-"""Contact sheet of a run's snapshots: python tools/sheet.py SNAPDIR OUT.png [cols] [first] [last]"""
+"""Contact sheet of a run's snapshots: python tools/sheet.py SNAPDIR OUT.png [cols] [first] [last]
+
+    python tools/sheet.py Source/runs/k2fix/play/snap Source/runs/k2fix/play/sheet.png 6
+    python tools/sheet.py Source/runs/k2fix/play/snap sheet.png 4 10 22   # snapshots 10..21 only
+
+Every PNG in SNAPDIR (sorted by name) is scaled to 320x240 and laid out `cols` per row, with its
+file name above it in yellow. first/last slice the sorted list (Python slice semantics).
+Needs Pillow.
+"""
 import os
 import sys
 
@@ -6,6 +14,7 @@ from PIL import Image, ImageDraw
 
 
 def sheet(d, out, cols=6, first=0, last=None):
+    """Write a contact sheet of the PNGs in folder d to the file out (see the module docstring)."""
     fs = sorted(f for f in os.listdir(d) if f.endswith(".png"))[first:last]
     ims = [Image.open(os.path.join(d, f)).convert("RGB") for f in fs]
     w, h = 320, 240

@@ -6,6 +6,14 @@ BSD-3-Clause, copyright-holders: windyfairy and the MAME project).
 
 Keys come from data/mp3/mp3_tab.bin: 24-byte entries, bytes 0-1 key1 (LE),
 2-3 key2 (LE), 4 key3, 5.. file name, byte 15 source (0 = CD /DAT/, 1 = flash data/mp3/enc/).
+
+On the 3rd-era games the keys are not in mp3_tab.bin: they sit in the program's own audio
+table, {path pointer, key, key2} per CD file (tools/lib/audiotab.py). merge3.py copies each
+added song's keys with its D####.DAT files, so the files themselves are copied unchanged; this
+module was used to check that the new DAT files decode to MP3 like the stock ones
+(docs/merge-plan.md). Nothing in the build pipeline imports it.
+
+    mp3 = decrypt_fast(open("D0170.DAT", "rb").read(), k1, k2, k3)
 """
 
 
@@ -31,6 +39,8 @@ def _common(data, key):
 
 
 def decrypt(buf: bytes, k1: int, k2: int, k3: int) -> bytes:
+    """Decrypt `buf` word by word, as MAME does (slow; decrypt_fast gives the same bytes).
+    k1, k2: 16-bit keys; k3: 8-bit key. Returns the plain MP3 bytes (an odd last byte is dropped)."""
     out = bytearray()
     for i in range(len(buf) // 2):
         w = buf[2 * i] | (buf[2 * i + 1] << 8)
@@ -46,6 +56,7 @@ def decrypt(buf: bytes, k1: int, k2: int, k3: int) -> bytes:
 
 
 def keys_from_entry(entry: bytes):
+    """(k1, k2, k3) from a 24-byte mp3_tab.bin entry."""
     return entry[0] | entry[1] << 8, entry[2] | entry[3] << 8, entry[4]
 
 
@@ -57,6 +68,7 @@ _PERIOD = 3840
 
 
 def _keystream(k1, k2, k3, n):
+    """n words of key stream as two byte strings: the pair-swap mask and the XOR value."""
     swap = bytearray()
     xor = bytearray()
     for _ in range(n):
@@ -74,6 +86,8 @@ def _keystream(k1, k2, k3, n):
 
 
 def _masks(nbytes, k1, k2, k3):
+    """Big-integer masks for a whole buffer of nbytes: swap mask, XOR, low/high bit of each pair,
+    low/high byte of each word."""
     swap, xor = _keystream(k1, k2, k3, _PERIOD)
     reps = nbytes // len(swap) + 1
     M = int.from_bytes((swap * reps)[:nbytes], "little")
@@ -84,11 +98,13 @@ def _masks(nbytes, k1, k2, k3):
 
 
 def _pairswap(W, M, lo, hi):
+    """Swap the two bits of each pair of W where mask M is set."""
     S = ((W >> 1) & lo) | ((W << 1) & hi)
     return (W & ~M) | (S & M)
 
 
 def decrypt_fast(buf: bytes, k1: int, k2: int, k3: int) -> bytes:
+    """Same result as decrypt(), on the whole buffer at once. Returns the plain MP3 bytes."""
     n = len(buf) & ~1
     M, X, lo, hi, b0, b1 = _masks(n, k1, k2, k3)
     R = _pairswap(int.from_bytes(buf[:n], "little"), M, lo, hi) ^ X

@@ -11,6 +11,16 @@ index = block for onboard blocks 0..0x7f; (block - 0x380) for card blocks 0x400.
 A block sum is the 16-bit end-around-carry sum of every other byte (lane 0 = even offsets,
 lane 1 = odd) over 0x20000 bytes; block 0 skips its first 0x20 bytes.
 The file checks itself: the folded sums of its even and of its odd bytes must both be 1.
+
+In DDR3rdMixFix: the 3rd-era boot shells DO act on these sums, unlike the EXTREME image this
+text was written for. 3rdMIX (Asia) and Ver.KOREA stop with ERROR 147 "Checksum error", PLUS
+and DDR USA with ERROR 177, when a patched image isn't resealed; Ver.KOREA2's shell doesn't
+check (docs/versions.md, "Flash checksum"). The paths cited above (docs/disc-map.md, FUN_*
+addresses) are DDRShine's, for the EXTREME program, not files in this repo.
+
+Used here by tools/lib/reseal.py (fix3.py and merge3.py reseal every patched image) and
+tools/testdisc.py. Changed from DDRShine: card_blocks() reads a card block count of 0 as "no
+card" (DDR USA). The installer-disc builder has its own copy, tools/disc/checksum.py.
 """
 
 BLOCK = 0x20000
@@ -21,27 +31,33 @@ BLOCK127_COMP = range(0xFEF000, 0xFF0000)  # unused 0xFF padding after the file 
 
 
 def card_blocks(ck) -> range:
-    """Card blocks the file covers: the header's card block count (EXTREME 0xe0, MAX2 0x80)."""
+    """Card blocks the file covers: the header's card block count (EXTREME 0xe0, MAX2 0x80).
+    Returns a range of block numbers from 0x400."""
     n = ck[6] | ck[7] << 8
     # DDR3rdMixFix change: a count of 0 means no card (DDR USA); DDRShine read 0 as 0xe0.
     return range(0x400, 0x400 + n)
 
 
 def fold(v: int) -> int:
+    """Fold v to 16 bits with end-around carry (ones'-complement style). Returns 0..0xFFFF."""
     while v > 0xFFFF:
         v = (v & 0xFFFF) + (v >> 16)
     return v
 
 
 def block_sum(img, offset: int, lane: int, skip: int = 0) -> int:
+    """Folded sum of one byte lane (0 = even offsets, 1 = odd) of the 128 KB block at `offset`
+    in `img`, skipping its first `skip` bytes. Returns the 16-bit value stored in checksum.dat."""
     return fold(sum(img[offset + lane + skip:offset + BLOCK:2]))
 
 
 def index_of(block: int) -> int:
+    """Byte offset (from 0x10) of a block's 4-byte entry: onboard 0..0x7f, card 0x400..0x4df."""
     return block * 4 if block < 0x400 else (block - 0x380) * 4
 
 
 def _set_entry(ck: bytearray, block: int, lane: int, value: int):
+    # entry layout: [lo lane0, lo lane1, hi lane0, hi lane1]
     i = 0x10 + index_of(block)
     ck[i + lane] = value & 0xFF
     ck[i + 2 + lane] = value >> 8
@@ -71,7 +87,9 @@ def _balance(buf: bytearray, positions, target_fold: int, base_others: int):
 
 
 def verify(onboard, card, ck) -> list:
-    """Return the blocks whose stored checksum does not match (empty list = all good)."""
+    """Compare every onboard block of `onboard` and every card block of `card` with the sums in
+    checksum.dat `ck`. Returns the sorted block numbers that don't match (empty list = all good;
+    card blocks are numbered from 0x400)."""
     bad = []
     for b in ONBOARD_BLOCKS:
         for lane in (0, 1):
@@ -85,12 +103,20 @@ def verify(onboard, card, ck) -> list:
 
 
 def self_check(ck) -> bool:
+    """True if checksum.dat `ck` passes its own check (folded sums of even and odd bytes both 1)."""
     return fold(sum(ck[0::2])) == 1 and fold(sum(ck[1::2])) == 1
 
 
 def regenerate(onboard: bytearray, card: bytes, ck_old: bytes, ck_offset: int, comp=BLOCK127_COMP) -> bytes:
     """Rebuild checksum.dat for the given images, write it into `onboard` at ck_offset
-    (the file must be stored uncompressed there), and balance block 0x7f. Returns the file."""
+    (the file must be stored uncompressed there), and balance block 0x7f. Returns the file.
+
+    onboard: the 16 MB onboard image (bytearray, changed in place); card: the PC card image;
+    ck_old: the current checksum.dat (its header and block 0x7f's stored sums are kept);
+    comp: the spare 0xFF bytes in block 0x7f that are changed so that block 0x7f matches its
+    old stored sum (block 0x7f holds checksum.dat itself, so its sum can't be stored after the
+    fact). In this repo tools/lib/reseal.py passes 0xFE3C00-0xFE4000, which is free on all five
+    3rd-era discs; the default 0xFEF000 area is not free on 3rdMIX (Asia)."""
     ck = bytearray(ck_old)
     last = ONBOARD_BLOCKS[-1]
     assert last * BLOCK <= ck_offset < (last + 1) * BLOCK, "checksum.dat must be in the last onboard block"
@@ -103,6 +129,7 @@ def regenerate(onboard: bytearray, card: bytes, ck_old: bytes, ck_offset: int, c
         for lane in (0, 1):
             _set_entry(ck, b, lane, block_sum(card, (b - 0x400) * BLOCK, lane))
     # Keep the last block's stored value; we balance the block to it instead.
+    # SELF_COMP (the file's own last 1 KB) is set so the file passes self_check().
     targets = [_get_entry(ck, last, lane) for lane in (0, 1)]
     for lane in (0, 1):
         pos = [p for p in SELF_COMP if p % 2 == lane]

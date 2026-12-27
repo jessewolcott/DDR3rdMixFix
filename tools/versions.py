@@ -3,11 +3,22 @@
     python tools/versions.py                  # summary per version: images, program, song database
     python tools/versions.py extract          # write each program to Source/work/<id>_prog.exe
 
+Expected output of the summary (one line per disc):
+
+    3rd   3rdMIX               files  907 prog 806912 pc 80017888 mdb data/mdb/ja_mdb.bin records 81
+    k1    3rdMIX Ver.KOREA     files  916 prog 804864 pc 800179fc mdb data/mdb/aa_mdb.bin records 81
+    k2    3rdMIX Ver.KOREA2    files  934 prog 804864 pc 80017b14 mdb data/mdb/aa_mdb.bin records 90
+    plus  3rdMIX PLUS          files  973 prog 806912 pc 80017b58 mdb data/mdb/ja_mdb.bin records 98
+    usa   DDR USA              files  601 prog 811008 pc 80017a9c mdb data/mdb/ua_mdb.bin records 35
+
+Every other tool imports this module to find the discs: put them at these paths under Source/
+(docs/getting-started.md).
+
 Versions and files (Source/ is git-ignored; the user's own disc images):
 
 | id | Game | Install disc (flash images) | Game disc (CD data) |
 |---|---|---|---|
-| 3rd   | 3rdMIX (GN887 JAA)          | DanceDanceRevolution_3rdMIX/DDR_3RDMIX_IN.ISO        | DDR_3RDMIX_GM.ISO |
+| 3rd   | 3rdMIX (Asia release)       | DanceDanceRevolution_3rdMIX/DDR_3RDMIX_IN.ISO        | DDR_3RDMIX_GM.ISO |
 | k1    | 3rdMIX Ver.KOREA (GN887 KAA)| DanceDanceRevolution_3rdMIX_VerKorea/..._IN.ISO      | DDR_3RDMIXKV1_GM.ISO |
 | k2    | 3rdMIX Ver.KOREA2 (KBA)     | DanceDanceRevolution 3rdMIX VerKorea2/DDR3RDKV2.ISO (one disc) |
 | plus  | 3rdMIX PLUS (GCA22 JAA)     | DanceDanceRevolution_3rdMIX_PLUS/DDR_3RDPLUS_IN.ISO  | DDR_3RDPLUS_GM.ISO |
@@ -15,6 +26,16 @@ Versions and files (Source/ is git-ignored; the user's own disc images):
 
 Each disc's GAME.DAT is the 16 MB onboard flash image, CARD.DAT the 16 MB PC card image (USA has
 none). The SuperDisc DVD carries k2 (IN/3KG, IN/3KC) and plus (IN/3PG, IN/3PC) too.
+The plain "3rdMIX" disc is the Asia release ("ONLY IN ASIA EXCLUDING JAPAN."), not the Japanese
+one (docs/versions.md). The game codes in brackets are as the discs were labelled; they were not
+checked against the programs.
+
+Music database records (56 bytes; rec_fields() decodes them):
+    +0  code (4-5 ASCII chars)    +6  song number   +7  group     +9  song number again
+    +10 full-song audio number    +11 preview audio number          +12 mode flags (u32 at +12)
+    +16 single BASIC (low nibble) / ANOTHER (high)   +17 the same for double
+    +18 MANIAC single (low) / double (high)
+    +20 sort slot                 +21 per-build marker               +24 title (32 bytes, NUL-padded)
 """
 import os
 import re
@@ -48,7 +69,15 @@ RECORD = 56
 
 
 class Version:
+    """One stand-alone disc, opened from Source/.
+
+    Attributes: id, cfg (the VERSIONS entry), iso (the install disc), game_iso (the disc with the
+    CD audio), G (onboard image bytes, GAME.DAT), C (card image, CARD.DAT; 16 zero bytes for DDR
+    USA, which has none), fs (ddrfs.FlashFS), prog_hash, exe (the game program, a PS-X EXE).
+    Konami data, read from the user's own discs only."""
+
     def __init__(self, vid, image="inst"):
+        """vid: a VERSIONS key; image: which VERSIONS path holds GAME.DAT ('inst')."""
         self.id = vid
         self.cfg = VERSIONS[vid]
         self.iso_path = os.path.join(SOURCE, self.cfg[image])
@@ -72,9 +101,11 @@ class Version:
         return bytes(self.G[off:off + 0x800 + text])
 
     def shell_offset(self):
+        """Offset of the flash boot shell's PS-X EXE header in GAME.DAT (always 0x24)."""
         return 0x24
 
     def read(self, name):
+        """A flash file's contents by name, LZ-decompressed if its flags say so; None if absent."""
         e = self.fs.entry(name)
         if e is None:
             return None
@@ -82,12 +113,15 @@ class Version:
         return konami_lz.decompress(data) if e[2] & 0xFF == 1 else data
 
     def mdb_name(self):
+        """Flash path of the music database (ja_mdb on 3rd/PLUS, aa_mdb on the Korean builds,
+        ua_mdb on USA), or None."""
         for n in ("ja_mdb", "aa_mdb", "ka_mdb", "ua_mdb", "ea_mdb", "kb_mdb", "mdb"):
             if self.fs.entry(f"data/mdb/{n}.bin"):
                 return f"data/mdb/{n}.bin"
         return None
 
     def records(self):
+        """The music database as a list of 56-byte records, up to the all-zero terminator."""
         d = self.read(self.mdb_name())
         out = []
         for i in range(0, len(d) - RECORD + 1, RECORD):
@@ -99,7 +133,9 @@ class Version:
 
 
 def superdisc_dvd():
-    """Path to the DDR SuperDisc DVD image (holds the stock Korea2 and PLUS install images)."""
+    """Path to the DDR SuperDisc DVD image (holds the stock Korea2 and PLUS install images).
+
+    Tries $DDR3_DVD, Source/clarity-with-stage2-dvd.iso, then DDRShine's copy. None if none exist."""
     for p in (os.environ.get("DDR3_DVD"),
               os.path.join(SOURCE, "clarity-with-stage2-dvd.iso"),
               r"H:\Github\DDRShine\Source\clarity-with-stage2-dvd.iso"):
@@ -134,6 +170,8 @@ def dvd_plus_prog():
 
 
 def rec_fields(r):
+    """Decode a 56-byte music-database record into a dict: code, num, group, b8, num2, full,
+    prev, flags (byte +12 only), sb/sa/db/da/sm/dm (ratings), b13_15, b19_23 (raw hex) and title."""
     code = r[0:4].decode("latin1") + (chr(r[4]) if r[4] else "")
     title = r[24:56].split(b"\0")[0].decode("latin1")
     return dict(code=code, num=r[6], group=r[7], b8=r[8], num2=r[9], full=r[10], prev=r[11], flags=r[12],
@@ -142,6 +180,8 @@ def rec_fields(r):
 
 
 def main(argv):
+    """Print one summary line per version; with argv ['extract'] also write each program to
+    Source/work/<id>_prog.exe (handy for disassembly with tools/lib/mips.py)."""
     os.makedirs(WORK, exist_ok=True)
     for vid in VERSIONS:
         v = Version(vid)

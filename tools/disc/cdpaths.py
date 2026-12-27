@@ -18,6 +18,19 @@ They aren't used for a normal boot from flash, but keeping them right keeps thos
 
 With the Korea2 image from DDR3RDKV2.ISO, rename DAT->3KV plus these two names gives exactly the
 SuperDisc DVD's IN/3KG (checked by makedisc.py selftest).
+
+The merged builds (tools/merge3.py) also read a second folder, "/DA2/D0170.DAT" ... on Korea 2 and
+"/DA2/D0184.DAT" ... on PLUS; makedisc renames it to 3KW / 3PM with rename_folder() too.
+The checksum helpers at the end reseal checksum.dat (0xFE0000) after these byte changes.
+
+    G = bytearray(open("GAME.DAT", "rb").read())
+    rename_folder(G, "DAT", "3KV")            # stock Korea 2: 170
+    name_images(G, "IN/3KG", "IN/3KC")        # stock Korea 2: {"game.dat": 1, "/CARD.DAT": 1}
+    sorted(literal_paths(G))[:2]              # ["3KV/D0000.DAT", "3KV/D0001.DAT"]
+
+On a merged image the counts double (makedisc prints "/DAT/ -> /3KV/ x340", "/CARD.DAT -> IN/3KC
+x2"): the merged program grew and was written to a new place in the flash, and the stale old copy
+is still in the now-free sectors. Replacing in both copies is harmless; nothing reads the old one.
 """
 import re
 
@@ -57,6 +70,7 @@ def name_images(img: bytearray, onboard: str, card: str = None) -> dict:
 PATH_RE = re.compile(rb"/([A-Z0-9_]{1,8})/([A-Z0-9_]{1,8}\.[A-Z0-9]{1,3})\0")
 
 
+# "/DIR/NAME.EXT" + NUL: an 8.3 path one folder deep, as the 3rd-era programs store them
 def literal_paths(img: bytes) -> set:
     """Every literal 'DIR/FILE.EXT' CD path in the image (5thMIX builds its names at run time,
     so it has none)."""
@@ -64,7 +78,7 @@ def literal_paths(img: bytes) -> set:
 
 
 # ---------------------------------------------------------------- flash checksums
-CK_OFFSET, CK_SIZE = 0xFE0000, 0x2000
+CK_OFFSET, CK_SIZE = 0xFE0000, 0x2000   # boot/checksum.dat: "C1" header + per-block sums, 8 KB
 
 
 def has_checksum(img) -> bool:

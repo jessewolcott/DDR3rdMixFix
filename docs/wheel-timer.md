@@ -1,6 +1,6 @@
 # Select Music timer (song wheel)
 
-Stock, every version gives you 15 s. Our builds now give you 60 s (`tools/fix3.py --fix timer`, see
+Stock, every version gives you 15 s. Our builds now give you 60 s (`tools/fix3.py apply --fix timer`, see
 [The 60 s patch](#the-60-s-patch) at the end). Everything above that section describes the stock
 code; the table rows for our builds show the timer before and after the patch.
 
@@ -299,7 +299,8 @@ The pause budgets (90 and 60 updates) and the 31 start thresholds are stock. The
 on the shared counter aren't touched.
 
 Sites (from `fix3.py list`; our builds use the Korea2 and PLUS ones, in `Source/out/k2/patches.txt`
-and `Source/out/plus_dvd/patches.txt`):
+and `Source/out/plus_dvd/patches.txt`; the old and new words for every version are in
+[address-reference.md](address-reference.md#timer-the-select-music-timer)):
 
 | Version | Sites |
 |---|---|
@@ -313,6 +314,12 @@ Only Korea2 and PLUS are built and tested. The disc sizes don't change (211.5 MB
 359.9 MB).
 
 ### Verified in MAME (fresh installs from the built discs)
+
+![60 seconds on Select Music](images/wheel-timer-60.png)
+
+*Korea2's wheel at 60 with LOVE THIS FEELIN' (added from PLUS) highlighted, the same visit at 32
+about half a minute later, and PLUS's wheel at 60.*
+
 
 `DDRS_CONFIRM=1 python tools/mame3.py install` of each disc (`Source/runs/t60_k2`, `t60_plus`,
 `t60_omni` with the omni's PLUS entry), then `Source/seq/t60_*.txt` with nobody touching the wheel:
@@ -337,6 +344,8 @@ Screenshots (`Source/review/wheel-timer-60/`):
 - `omni_plus.png`: omni's PLUS entry: SELECT GAME MODE 15, then 60 and 55.
 - `k2_scroll.png`: added songs and the AMD remixes on the 60 s wheel.
 - `readme_60.png`: the README picture (also `docs/images/wheel-timer-60.png`).
+
+To build with another length, see [faq.md](faq.md#how-do-i-change-the-song-wheel-timer).
 
 Not tested with the patch: event mode, Start partway through (it sets the counter to the new limit,
 the same path as time up), later stages, and a real cabinet.

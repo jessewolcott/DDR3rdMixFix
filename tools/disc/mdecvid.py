@@ -16,6 +16,12 @@ a JPEG-style IDCT; YCbCr -> RGB with 1.402 / -0.714, -0.343 / 1.772 (1435, -731,
 
     python tools/disc/mdecvid.py demo OUT.png          # a frame of the default background, round-tripped
     python tools/disc/mdecvid.py encode VIDEO|DIR OUT.bin [--seconds 4] [--fps 15]
+
+In this repo makedisc.py encodes the menu background with it: default_frames(32) unless
+--video FILE|DIR is given (frames_from), or none with --video none. The default video is
+cached in Source/work/menu-video-<budget>.bin, so it is encoded once. fancymenu.py embeds
+tables_blob() and uses encode_frame() for the banners. ffmpeg is needed only for --video with
+a video file.
 """
 import os
 import struct
@@ -57,10 +63,12 @@ _C = np.array([[(1 / np.sqrt(2) if u == 0 else 1.0) * np.cos((2 * x + 1) * u * n
 
 
 def _fdct(b):
+    """8 x 8 forward DCT (orthonormal, matching _idct)."""
     return 0.25 * _C @ b @ _C.T
 
 
 def _idct(F):
+    """8 x 8 inverse DCT."""
     return 0.25 * _C.T @ F @ _C
 
 
@@ -83,6 +91,7 @@ def _block(vals, scale):
 
 
 def _ycc(rgb):
+    """H x W x 3 RGB -> (Y, Cb, Cr) float planes, centred on 0 (-128..127)."""
     rgb = rgb.astype(np.float64)
     r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
     y = 0.299 * r + 0.587 * g + 0.114 * b
@@ -203,6 +212,7 @@ def frames_from(path, seconds=4.0, fps=15):
 
 
 def main(argv):
+    """`demo OUT.png` or `encode VIDEO|DIR OUT.bin`; see the module docstring."""
     from PIL import Image
     if argv[:1] == ["demo"]:
         f = default_frames(48)[0]

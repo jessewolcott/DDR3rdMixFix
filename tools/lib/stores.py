@@ -3,6 +3,10 @@ constants the code stores there (addiu rX, zero, K shortly before sb/sh/sw rX). 
 is the address with the most distinct small constants (the same trick as DDRShine's mixprofile).
 
     python tools/lib/stores.py PROG.EXE [top]
+
+Prints the `top` (default 20) addresses with the most constant stores: address, number of
+distinct (store, constant) pairs, and the first constants. A research helper: it is how scene
+and mode variables (Korea 2: scene 0x800d5ab0, mode 0x800d5abc) are spotted. Not used by the build.
 """
 import sys
 from collections import defaultdict
@@ -11,6 +15,9 @@ import mips
 
 
 def const_stores(p):
+    """{address: {(store opcode, constant): [store addresses]}} for program p (mips.Prog).
+    The address comes from gp + offset or from the nearest preceding lui of the base register;
+    the constant from an `addiu rt,zero,K` shortly before (or 0 for stores of $zero)."""
     gp = mips.find_gp(p)
     res = defaultdict(lambda: defaultdict(list))
     W = p.words

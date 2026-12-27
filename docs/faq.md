@@ -1,0 +1,170 @@
+# FAQ
+
+Contents:
+
+- [Does it work on a real cabinet?](#does-it-work-on-a-real-cabinet)
+- [What do I need on the cabinet?](#what-do-i-need-on-the-cabinet)
+- [Can I download the discs?](#can-i-download-the-discs)
+- [Why isn't DDR USA included?](#why-isnt-ddr-usa-included)
+- [Why only Korea2 and PLUS, not 3rdMIX or Ver.KOREA?](#why-only-korea2-and-plus-not-3rdmix-or-verkorea)
+- [Why don't the added songs save scores?](#why-dont-the-added-songs-save-scores)
+- [Why does PLUS get fewer fixes?](#why-does-plus-get-fewer-fixes)
+- [How do I change the song wheel timer?](#how-do-i-change-the-song-wheel-timer)
+- [How do I leave out a fix?](#how-do-i-leave-out-a-fix)
+- [How do I get 3rdMIX mode (or FLAT arrows) back?](#how-do-i-get-3rdmix-mode-or-flat-arrows-back)
+- [How do I get the stock game back?](#how-do-i-get-the-stock-game-back)
+- [Do I have to leave the disc in?](#do-i-have-to-leave-the-disc-in)
+- [Which disc should I burn?](#which-disc-should-i-burn)
+- [Can I switch games on the omni disc?](#can-i-switch-games-on-the-omni-disc)
+- [Why are the added songs in a second folder?](#why-are-the-added-songs-in-a-second-folder)
+- [Have all the added songs been played?](#have-all-the-added-songs-been-played)
+- [Can I add songs from other mixes?](#can-i-add-songs-from-other-mixes)
+- [Is any Konami data in this repo?](#is-any-konami-data-in-this-repo)
+- [Something went wrong. Where do I look?](#something-went-wrong-where-do-i-look)
+
+## Does it work on a real cabinet?
+
+Not tested yet. Every check so far is in MAME, on DDRShine's `ddrshine` machine (a 573 with the
+digital I/O board, a 32 MB PC card and no cassette). The discs are built the way the SuperDisc DVD
+is built, with the SuperDisc's own installer, so there's good reason to expect them to work, but
+burned CD-Rs, real drives and the graphical menu on real hardware are unproven. If the graphical
+menu gives trouble, rebuild with `python tools/disc/build3rdfix.py --text-menu`. Reports are
+welcome. ([installer.md](installer.md#open-questions))
+
+## What do I need on the cabinet?
+
+A System 573 with the digital I/O board, a CD drive, and a 32 MB PC card in slot 2 (both games
+write to it). No security cassette: the SuperDisc installer doesn't check for one, and the Korea2
+and DVD PLUS images boot without one. ([installer.md](installer.md#burn-and-install-on-a-cabinet))
+
+## Can I download the discs?
+
+No. The repo has tools and documentation only, and the discs are never hosted anywhere. You build
+them from your own 3rdMIX-era discs and your own SuperDisc DVD.
+([getting-started.md](getting-started.md))
+
+## Why isn't DDR USA included?
+
+Its boot program requires DDR USA's own security cassette, and the SuperDisc setup these discs are
+made for doesn't have one. This project doesn't patch cassette checks, so USA is on hold. It's
+also a different engine, so the merge would need porting and its charts may need converting.
+([boot-usa.md](boot-usa.md))
+
+## Why only Korea2 and PLUS, not 3rdMIX or Ver.KOREA?
+
+The stand-alone 3rdMIX (Asia), Ver.KOREA and PLUS images all need their own cassettes. Korea2's
+image boots without one, and so does the PLUS image on the SuperDisc DVD. Between them, Korea2 and
+PLUS cover every 3rd-era song, so nothing is lost. `fix3.py` still finds the fix sites in 3rdMIX and
+Ver.KOREA ([address-reference.md](address-reference.md)).
+
+## Why don't the added songs save scores?
+
+The game keeps scores in a table indexed by song number, with 80 slots on Korea2. The added songs
+get numbers above the stock ones (85-101 on Korea2, 95-103 on PLUS), past the end of that table.
+The game checks the number before it saves, so these songs play normally and just don't record a
+score, the same way Korea2's own Korean songs already worked. Giving them low numbers isn't safe:
+gaps in the middle may still be named by tables in the program (courses, demo), so the merge leaves
+them alone. ([merge-plan.md](merge-plan.md#where-each-added-song-came-from))
+
+## Why does PLUS get fewer fixes?
+
+PLUS has no S.S.R. mode and no VIVID arrows, so there's nothing to make the default. It gets the
+play-style pop-up, the AMD remixes and the 60 s timer. Porting VIVID to PLUS would mean new drawing
+code, not a setting. ([fix-vivid.md](fix-vivid.md#porting-vivid-to-usa-and-plus-not-done))
+
+## How do I change the song wheel timer?
+
+`merge3.py` applies the timer fix with `fix3.py`'s default, `TIMER_SECONDS = 60` near the top of
+`tools/fix3.py`. To build with another length, change that number (1-99) and rebuild:
+
+```
+python tools/merge3.py k2
+python tools/merge3.py plus
+python tools/disc/build3rdfix.py
+```
+
+Check `Source/out/k2/patches.txt`: the `update: seconds shown` line's new word is `0x2402` followed
+by 30 × N + 29 in hex (60 s: `24020725`).
+
+Patching an existing output again with `fix3.py apply --seconds N --base-g Source/out/k2/GAME.DAT`
+doesn't work: the timer words are no longer stock (fix3 stops on the old-word check), and the
+checksum's spare bytes are already used. `merge3.py --no-fixes` doesn't help either, since it
+still reseals its output. Always rebuild from the stock images.
+
+The limits: 1-99 seconds (the counter has two digits), and the game's 2 s / 3 s pauses stay, so an
+idle wheel runs N + 2 s. ([wheel-timer.md](wheel-timer.md#the-60-s-patch))
+
+## How do I leave out a fix?
+
+Edit the fix list in `tools/merge3.py` `main()` (`{"k2": ["ssr", "style", "vivid", "hidden",
+"timer"], "plus": ["style", "hidden", "timer"]}`), then rerun the merge and the disc build. With
+`--no-fixes` you get the merge alone.
+
+## How do I get 3rdMIX mode (or FLAT arrows) back?
+
+In game, no rebuild needed:
+
+- **3rdMIX mode:** ◄►◄ on the menu buttons at the title screen, before the second Start. ◄◄►►
+  still gives 2ndMIX. ([fix-ssr-default.md](fix-ssr-default.md))
+- **FLAT arrows in S.S.R. mode:** enter the VIVID code (◄►◄◄►►◄►) on Select Music; it toggles the
+  same bit back. ([fix-vivid.md](fix-vivid.md))
+- **The play-style pop-up:** it has its own timer and defaults to SINGLE, so pressing Start twice
+  plays single as before.
+
+## How do I get the stock game back?
+
+Reinstall from a stock disc: set DIP 4 OFF and install from your original install disc (or the
+SuperDisc). Nothing on the cabinet outside the flash and the PC card is changed. To build stock
+versions of our discs (same folders and menu, no merge, no fixes), run
+`python tools/disc/build3rdfix.py --stock`.
+
+## Do I have to leave the disc in?
+
+Yes. The install puts the program and data in flash, but the songs' audio is read from the disc
+while you play ("NOW LOADING..."), the same as the stock games.
+
+## Which disc should I burn?
+
+| You want | Burn |
+|---|---|
+| The best 3rd-era game, with S.S.R. and VIVID | `DDR3rdKorea2Fix` |
+| PLUS's look and modes | `DDR3rdPlusFix` |
+| Both, switchable | `DDR3rdMixOmni` |
+
+All three fit a 74-minute CD-R (211.5 MB, 211.5 MB, 359.9 MB). Either game's single disc or the
+omni disc works as its song disc, since each game reads only its own folders.
+
+## Can I switch games on the omni disc?
+
+Yes: DIP 4 OFF, boot the disc, install the other entry, DIP 4 ON, hold TEST on the first boot.
+Only one game is installed at a time.
+
+## Why are the added songs in a second folder?
+
+Korea2 reads at most 4 sectors of a CD folder, about 180 files. Its stock folder has 170; with all
+204 files in one folder, the last ones couldn't be found ("CDROM FILE NOT FOUND -1M"). So each
+game's added audio goes in its own second folder (`3KW` for Korea2, `3PM` for PLUS).
+([architecture.md](architecture.md#cd-folders))
+
+## Have all the added songs been played?
+
+No, a sample of each kind: on Korea2, La Señorita Virtual, XANADU, TUBTHUMPING (2ndMIX mode), DROP
+THE BOMB, think ya better D, LOVE THIS FEELIN', TRIP MACHINE (luv mix) and IF YOU CAN SAY GOODBYE;
+on PLUS, SHOCK, ROSE, STRICTLY BUSINESS and LUV TO ME (AMD MIX). Every added song shows on the wheel.
+DOUBLE charts weren't played. ([merge-plan.md](merge-plan.md#verified-in-mame))
+
+## Can I add songs from other mixes?
+
+Not with these tools. `merge3.py` copies songs between 3rd-era discs, whose chart and file formats
+match. Songs from later mixes would need their charts and pictures converted first, which nothing here
+does.
+
+## Is any Konami data in this repo?
+
+No. Every game file, extracted image and built disc lives in `Source/`, which is git-ignored. Even
+the code the fixes are matched against is read from your discs at run time. The docs hold only
+addresses, constants and short instruction words.
+
+## Something went wrong. Where do I look?
+
+[troubleshooting.md](troubleshooting.md) lists every error seen so far, with its cause and fix.

@@ -8,6 +8,13 @@ images (the SuperDisc DVD, saved builds' discs) and new files, so it can create 
 the in-place patcher (iso9660.py) can't. Files are copied in 1 MB chunks, never held whole.
 
 source kinds:  ("iso", image path, lba, size)   ("file", path)   ("bytes", data)
+
+In this repo makedisc.py writes every installer disc with it (dedup=True), and uses tree() to
+list the source discs' folders. tools/builds.py above is DDRShine's. Dedup is why the omni disc
+(359.9 MB) is much smaller than the two single-game discs together: Korea2 and PLUS share many
+byte-identical audio files, and each is stored once with both directory records pointing at it.
+
+    sectors = write("omni.iso", files, volume_id="DDR3OMNI", dedup=True)
 """
 import os
 import struct
@@ -42,19 +49,24 @@ def tree(iso_path: str) -> dict:
 
 
 def _b16(v):
+    """16-bit value in both byte orders (ISO 9660 'both-endian')."""
     return struct.pack("<H", v) + struct.pack(">H", v)
 
 
 def _b32(v):
+    """32-bit value in both byte orders."""
     return struct.pack("<I", v) + struct.pack(">I", v)
 
 
 def _date7():
+    """The current UTC time as a 7-byte directory-record date."""
     t = time.gmtime()
     return bytes([t.tm_year - 1900, t.tm_mon, t.tm_mday, t.tm_hour, t.tm_min, t.tm_sec, 0])
 
 
 def _rec(ident: bytes, lba: int, size: int, is_dir: bool) -> bytes:
+    """One directory record (ident b"\\0" = ".", b"\\1" = "..", else NAME.EXT;1 or a folder name),
+    padded to an even length."""
     n = 33 + len(ident)
     n += n & 1
     r = bytearray(n)
@@ -70,6 +82,8 @@ def _rec(ident: bytes, lba: int, size: int, is_dir: bool) -> bytes:
 
 
 def _dir_bytes(recs):
+    """Directory extent from records; a record never crosses a sector boundary, so each
+    sector is zero-padded before the record that wouldn't fit."""
     out, cur = bytearray(), bytearray()
     for r in recs:
         if len(cur) + len(r) > SECTOR:
@@ -81,6 +95,8 @@ def _dir_bytes(recs):
 
 
 def _check_name(part, is_dir):
+    """Raise ValueError unless `part` is an ISO 9660 level 1 name (8.3 files, 8-character
+    folders, A-Z 0-9 _)."""
     stem, _, ext = part.partition(".")
     ok = set("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_")
     if is_dir:
@@ -92,7 +108,8 @@ def _check_name(part, is_dir):
 
 
 def _content_keys(files, sizes):
-    """{path: (size, md5)} for every source; equal keys hold equal bytes."""
+    """{path: (size, md5)} for every source; equal keys hold equal bytes. A source read twice
+    (the same ISO extent or file) is hashed once."""
     import hashlib
     out, cache = {}, {}
     for p, src in files.items():
@@ -122,7 +139,12 @@ def _content_keys(files, sizes):
 
 
 def write(out_path: str, files: dict, volume_id="DDRSHINE", pad_sectors=64, progress=None, dedup=False):
-    """files: {"DIR/NAME.EXT": source}. Directories come from the paths.
+    """Write a new ISO 9660 image to out_path.
+
+    files: {"DIR/NAME.EXT": source}, source as in the module docstring. Directories come from the
+    paths; files are laid out in the dict's order (makedisc puts root files first, then the game
+    folders, then IN/). volume_id: the volume name (32 characters max); pad_sectors: zero
+    sectors added at the end. Returns the image size in sectors.
     dedup: files with identical bytes are stored once; their directory records share the extent."""
     dirs = {"": {"dirs": set(), "files": []}}
     for path in files:

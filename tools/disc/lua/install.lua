@@ -4,6 +4,9 @@
 -- DDRS_MIX_PRESSES: how many times to press menu-right (default 1: EXTREME PRO on the CD;
 -- on the DVD see tools/mixes/superdisc.py MENU_PRESSES).
 -- DDRS_CONFIRM=1: press Start a second time (the graphical menu's confirm screen).
+-- In this repo: tools/mame3.py install and tools/disc/mametest.py set DDRS_MIX_PRESSES from the
+-- disc's .json (installer.presses_for); tools/mixes/superdisc.py above is DDRShine's. mametest.py
+-- sets DDRS_CONFIRM=1 for graphical menus by itself; with mame3.py install, set it yourself.
 -- DDRS_MIX_PROBE=1: only press menu-right every 2 s with a snapshot after each, then exit.
 local P = manager.machine.ioport.ports
 local sel = P[":IN2"].fields["P1 Button 2"]

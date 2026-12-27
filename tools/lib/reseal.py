@@ -7,6 +7,10 @@ the file table at 0xFE4000, which is 0xFF padding on all five discs (the 0xFEF00
 uses is not free on the 3rdMIX Asia disc).
 
     reseal(G, C) -> (bad_before, bad_after) or raises if the spare bytes are not free
+
+Used by tools/fix3.py after patching (so merge3.py's output is sealed too) and tools/testdisc.py.
+makedisc.py has its own onboard-only reseal (tools/disc/cdpaths.reseal_onboard) for the bytes it
+changes when it writes a disc. Format of the checksum file: tools/lib/checksum.py.
 """
 import checksum
 
@@ -15,11 +19,17 @@ COMP = range(0xFE3C00, 0xFE4000)
 
 
 def comp_free(G) -> bool:
+    """True if the spare bytes 0xFE3C00-0xFE4000 are all 0xff (not yet used by a reseal)."""
     return set(G[COMP.start:COMP.stop]) == {0xFF}
 
 
 def reseal(G: bytearray, C: bytes, force=False):
-    """force: the spare bytes were already used by an earlier reseal of this image."""
+    """Recompute every block sum of checksum.dat (onboard and card) after a patch.
+
+    G: onboard image (bytearray, rewritten in place: the sums at 0xFE0000 and the spare bytes);
+    C: card image; force: reseal even though the spare bytes were already used by an earlier
+    reseal of this image. Returns (bad blocks before, bad blocks after) as checksum.verify lists;
+    after is [] on success. Raises ValueError if the spare bytes are in use and not force."""
     ck = bytes(G[CK:CK + 0x2000])
     before = checksum.verify(G, C, ck)
     if not (comp_free(G) or force):

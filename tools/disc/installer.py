@@ -14,7 +14,17 @@ This module rewrites the menu: a new table and strings in the same two blocks (t
 the three count immediates (slti 13 at 0x80317efc; the wrap value 12 at 0x80317fcc and
 0x80318024). Rows are drawn at y = 0x39 + 9*i above the footer at y = 0xcf, so at most 16.
 
-    python tools/disc/installer.py list [EXE]
+In this repo the SuperDisc installer is the PSX.EXE from the user's own SuperDisc DVD
+(Source/superdisc/PSX.EXE, or the DVD image; it is never stored in the repo). makedisc.py writes
+one entry per game into it (e.g. "3rdMIX KOREA2 FIX", /cdrom/IN/3KG, /cdrom/IN/3KC);
+testdisc.py does the same for MAME test discs; mame3.py and mametest.py use presses_for() to
+drive the menu. docs/superdisc.md is in the DDRShine repo; docs/installer.md here covers the
+3rd-mix discs.
+
+This copy is the one makedisc.py and mametest.py import; tools/lib/installer.py is the same
+code for testdisc.py and mame3.py.
+
+    python tools/disc/installer.py list [EXE]    # print a PSX.EXE's menu entries
 """
 import struct
 import sys
@@ -39,6 +49,7 @@ PATH_MAX = 15
 
 
 def _o(a):
+    """File offset in PSX.EXE of RAM address a (the EXE has a 0x800-byte header)."""
     return a - LOAD + HDR
 
 
@@ -51,6 +62,7 @@ def _put(exe, a, w):
 
 
 def _str(exe, a):
+    """The C string at RAM address a, or None for a null pointer."""
     if a == 0:
         return None
     o = _o(a)
@@ -72,13 +84,20 @@ def table(exe) -> list:
 
 
 def check_stock(exe):
+    """Raise ValueError unless the five menu words (table pointer, count, wrap values) are the
+    SuperDisc DVD's stock ones, i.e. exe is an unmodified SuperDisc PSX.EXE."""
     bad = {hex(a): hex(_w(exe, a)) for a, w in STOCK_WORDS.items() if _w(exe, a) != w}
     if bad:
         raise ValueError(f"installer: not the SuperDisc DVD installer ({bad})")
 
 
 def write_menu(exe: bytearray, entries: list) -> bytearray:
-    """entries: [(title, onboard path, card path or None)]. Returns a patched copy."""
+    """Replace the installer's menu.
+
+    exe: the stock SuperDisc PSX.EXE (bytes or bytearray; not changed).
+    entries: [(title, onboard path, card path or None)], 1-16 of them; titles are at most 28
+    printable ASCII characters, paths "/cdrom/..." of at most 15 characters.
+    Returns a patched copy; raises ValueError if the EXE isn't stock or something doesn't fit."""
     check_stock(exe)
     exe = bytearray(exe)
     if not 1 <= len(entries) <= MAX_ENTRIES:
@@ -128,11 +147,15 @@ def write_menu(exe: bytearray, entries: list) -> bytearray:
 
 
 def presses_for(index: int, count: int) -> int:
-    """Presses of the 1P menu button (P1 Button 2, which steps the cursor back) to reach index."""
+    """Presses of the 1P menu button (P1 Button 2, which steps the cursor back) to reach
+    menu entry `index` of `count`, starting from entry 0 (e.g. entry 1 of 2 -> 1 press,
+    entry 0 -> 0)."""
     return (count - index) % count
 
 
 def main(argv):
+    """`list [EXE]`: print the menu of EXE, or of the DVD image's PSX.EXE (DDRSHINE_SOURCE or
+    Source/clarity-with-stage2-dvd.iso)."""
     if not argv or argv[0] != "list":
         raise SystemExit(__doc__)
     if len(argv) > 1:

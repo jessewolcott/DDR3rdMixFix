@@ -10,7 +10,22 @@ the disc as IN/X<n>G or IN/X<n>C). Folders (--folder, default 3KV and 3PL) are c
 DVD; --folder "path/to/GAME.ISO:DAT" copies a folder from another disc image (the stand-alone
 discs all name theirs DAT, so only one of them fits on a test disc). Image files from a stock
 disc have their /cdrom/game.dat and /CARD.DAT names rewritten to the entry's IN/X<n> names
-(tools/lib/retarget.py) and the checksum resealed; the copies go in <out>_images/. Writes the ISO, a CHD next to it (chdman) and a .json with the menu.
+(tools/lib/retarget.py) and the checksum resealed; the copies go in <out>_images/. Writes the ISO,
+a CHD next to it (chdman) and a .json with the menu.
+
+Example (the merged Korea 2 build with its own disc's audio; docs/testing.md):
+
+    python tools/testdisc.py --out Source/discs/k2fix/k2fix.iso \
+        --entry "KOREA2 FIX" Source/out/k2/GAME.DAT Source/out/k2/CARD.DAT \
+        --folder "Source/DanceDanceRevolution 3rdMIX VerKorea2/DDR3RDKV2.ISO:DAT"
+
+testdisc.py is the quick test-disc tool from before makedisc.py: text menu only, folders copied
+under their source names (so a stock image reads /DAT/ from the disc), no folder renames and no
+second audio folder. A merged build's added songs read /DA2/, which a test disc doesn't have:
+use tools/disc/build3rdfix.py for those. Environment: DDR3_DVD (the SuperDisc DVD image; default
+Source/clarity-with-stage2-dvd.iso, then DDRShine's copy), DDR3_MAME (folder with chdman.exe;
+default H:\Github\mame). The DVD image is required: the installer, INST.STR, CARD.DAT and IN/8G
+are copied from it.
 
 Based on DDRShine's builds.make_disc (H:/Github/DDRShine/tools/builds.py); text menu only.
 """
@@ -41,18 +56,27 @@ COMMON = ("INST.STR", "CARD.DAT", "GAME.DAT", "IN/8G")
 
 
 def isowrite_read(iso, lba, size):
+    """size bytes from sector lba of the image file iso."""
     with open(iso, "rb") as f:
         f.seek(lba * 2048)
         return f.read(size)
 
 
 def make(out_iso, entries, folders=("3KV", "3PL"), chd=True):
+    """Build the test disc.
+
+    out_iso: output .iso path; entries: [(title, onboard, card)], where onboard/card is an IN/...
+    path on the DVD, a file, or None/"-" for no card; folders: DVD folder names, or "ISO:DIR" to
+    copy DIR from another image; chd: also write a .chd with chdman.
+    Returns {'iso', 'sectors', 'menu', 'menu_style', 'chd'} (also written as <out>.json)."""
     tree = isowrite.tree(DVD)
     files = {}
     for p in COMMON:
         lba, size = tree[p]
         files[p] = ("iso", DVD, lba, size)
     for top in folders:
+        # "ISO:DIR" names a folder on another image; the [2:] skips a Windows drive letter
+        # ("C:\\...") so that its colon isn't taken for the separator
         src, top = top.rsplit(":", 1) if ":" in top[2:] else (DVD, top)
         t = tree if src == DVD else isowrite.tree(src)
         for p, (lba, size) in t.items():
@@ -81,6 +105,8 @@ def make(out_iso, entries, folders=("3KV", "3PL"), chd=True):
                 lba, size = tree[c]
                 C = isowrite_read(DVD, lba, size)
             Cc = C if C is not None else b"\0" * 16
+            # reseal if the spare bytes are still free, or if the image was clean (sealed) as it
+            # came; an image with bad blocks *and* used spare bytes is left as it is
             sealed = not checksum.verify(G, Cc, bytes(G[0xFE0000:0xFE2000]))
             done = retarget(G, paths[0], paths[1][len("/cdrom"):] if paths[1] else None)
             if comp_free(G) or sealed:
@@ -102,6 +128,7 @@ def make(out_iso, entries, folders=("3KV", "3PL"), chd=True):
         files[n] = ("bytes", bytes(exe))
 
     def key(p):
+        # disc order: root files first, then the audio folders, then the flash images under IN/
         top = p.split("/")[0] if "/" in p else ""
         return (0 if not top else 2 if top == "IN" else 1, p)
     ordered = {p: files[p] for p in sorted(files, key=key)}
@@ -122,6 +149,7 @@ def make(out_iso, entries, folders=("3KV", "3PL"), chd=True):
 
 
 def main():
+    """Command line: make() with the given entries and folders, then print the menu."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", required=True)
     ap.add_argument("--entry", nargs=3, action="append", metavar=("TITLE", "ONBOARD", "CARD"), required=True)

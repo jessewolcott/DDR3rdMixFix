@@ -1,6 +1,8 @@
 # Fix 2: play-style pop-up without holding Left+Right
 
-`python tools/fix3.py apply --version k2 --fix style --out Source/out/k2`
+`python tools/fix3.py apply --version k2 --fix style --out Source/out/k2_style`
+
+The build applies this fix for you (`tools/merge3.py`, see [getting-started.md](getting-started.md)). The command above patches the stock image on its own, for testing; give it its own `--out` folder so it doesn't overwrite the merged build in `Source/out/k2`. Every site, per version: [address-reference.md](address-reference.md).
 
 ## How it works (Korea 2)
 

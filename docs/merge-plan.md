@@ -1,12 +1,14 @@
 # All songs: Korea 2 and 3rdMIX PLUS with every 3rdMIX-era song
 
-Built and tested in MAME (2026-12-26). The five discs hold 98 distinct songs (`docs/versions.md`).
+Built and tested in MAME (2026-12-26). The five discs hold 98 distinct songs ([versions.md](versions.md)).
+Every address below, in one table per game: [address-reference.md](address-reference.md#merge-korea-2).
+The formats (records, audio table, flash table): [architecture.md](architecture.md#data-formats).
 Korea 2 had 81 and PLUS had 88; both now have all 98.
 
 ```
 python tools/merge3.py k2   [--dry-run] [--no-fixes]   # -> Source/out/k2/
 python tools/merge3.py plus [--dry-run] [--no-fixes]   # -> Source/out/plus_dvd/
-python tools/disc/build3rdfix.py --only k2,plus,omni   # the installer discs (docs/installer.md)
+python tools/disc/build3rdfix.py --only k2,plus,omni   # the installer discs (installer.md)
 ```
 
 Each run writes these files:
@@ -84,6 +86,10 @@ For each song the tool copies:
   their LZ flag;
 * the two CD audio files (full song and preview).
 
+Stock Korea 2's flash already holds XANADU's six files, with no record pointing at them. The
+merge overwrites them with the 3rdMIX (Asia) copies, so Korea 2 goes
+from 934 to 1030 files, not 1036. On PLUS the STRICTLY BUSINESS files are replaced the same way.
+
 Numbering:
 
 * New song numbers go above the highest number in use. Gaps in the middle are left alone, because
@@ -140,6 +146,13 @@ Space left after the merge:
 
 ## Verified in MAME
 
+![Korea2 and PLUS with every song](images/all-songs-overview.png)
+
+*Top row, Korea2: La Señorita Virtual (from PLUS) and XANADU (from 3rdMIX) on the wheel, then
+XANADU playing in S.S.R. mode with VIVID arrows. Bottom row, PLUS: SHOCK (from Korea2) and STRICTLY
+BUSINESS (back from 3rdMIX), then the omni disc's installer menu.*
+
+
 How each game was tested:
 
 * Korea 2: a full install from the built disc.
@@ -178,7 +191,7 @@ Source/out still says /DA2/; makedisc renames that to 3KW/3PM only when it write
 
 ## DDR USA (on hold)
 
-USA is on hold: it won't boot without its own security cassette (`docs/boot-usa.md`). Its merge is
+USA is on hold: it won't boot without its own security cassette ([boot-usa.md](boot-usa.md)). Its merge is
 not built. What it would take:
 
 * **A different engine.** No Korea 2 or PLUS address carries over. merge3.py finds its sites by

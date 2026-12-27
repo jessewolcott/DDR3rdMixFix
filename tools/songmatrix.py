@@ -9,6 +9,12 @@ A cell is the record's availability for that version:
   x      record present but removed (0x400)
   -      no record
 Ratings are single basic/another/maniac (SB/SA/SM).
+
+The CSV has, per version, three columns: the cell, the single ratings ("SB/SA/SM") and the raw
+flag word (hex). Rows run in order of the first version that has the song (3rd, k1, k2, plus,
+usa). The Markdown table in docs/versions.md was made with --md, then the system records
+(instruction, title movie, name entry and so on) were taken out by hand.
+Reads all five discs through tools/versions.py.
 """
 import csv
 import os
@@ -23,6 +29,7 @@ ORDER = ("3rd", "k1", "k2", "plus", "usa")
 
 
 def cell(word):
+    """One matrix cell from a record's u32 flag word at +0xc (see the module docstring)."""
     if word & 0x400:
         return "x"
     s = "".join(ch for b, ch in ((1, "2"), (2, "3"), (4, "S")) if word & b)
@@ -34,6 +41,8 @@ def cell(word):
 
 
 def collect():
+    """{song code: row} over the five versions; a row has code, title, first (the first version
+    that has it) and, per version present, <vid> (cell), <vid>_r (ratings), <vid>_word (hex)."""
     rows = {}
     for vid in ORDER:
         v = versions.Version(vid)
@@ -48,6 +57,7 @@ def collect():
 
 
 def main():
+    """Write Source/out/songmatrix.csv; print a summary, or the Markdown table with --md."""
     rows = collect()
     out = os.path.join(versions.SOURCE if hasattr(versions, "SOURCE") else "Source", "out")
     os.makedirs(out, exist_ok=True)

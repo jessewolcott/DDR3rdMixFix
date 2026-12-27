@@ -22,6 +22,14 @@ screen; the background video is MDEC data (mdecvid.py).
 
     python tools/disc/fancymenu.py compile                     rebuild fancymenu/menu.bin
     python tools/disc/fancymenu.py preview OUT.png [ENTRY...]  render the menu's pictures
+
+In this repo makedisc.py calls set_header() ("3RD KOREA2", "3RD PLUS", "3RD MIX OMNI" +
+"INSTALLER"), plain_banner() for each entry's banner, data_block() and install(), unless
+--text-menu is given. The prebuilt fancymenu/menu.bin is used as is; `compile` needs a
+mipsel-none-elf-gcc (Source/toolchain/gcc, or DDRSHINE_MIPS_GCC), and the docs/superdisc.md it
+points to is in the DDRShine repo. title_screen() needs DDRShine's tools/mixes/theme.py, which
+isn't in this repo; makedisc doesn't call it. The menu's "INSTALL MIX?" confirm screen is why
+MAME installs of these discs need DDRS_CONFIRM=1 (docs/testing.md).
 """
 import os
 import struct
@@ -66,10 +74,13 @@ ACCENT_RGB = 0x30d0ff                        # the bobbing arrow (BGR: yellow-is
 
 
 def jal(target):
+    """The MIPS `jal target` instruction word."""
     return 0x0C000000 | ((target >> 2) & 0x03FFFFFF)
 
 
 def compile_menu(out=BIN):
+    """Build fancymenu/menu.c into the raw binary `out` with the MIPS gcc. Returns out; stops if
+    there is no compiler or the binary runs into the data block."""
     gcc = TOOLCHAIN + (".exe" if os.name == "nt" else "")
     if not os.path.exists(gcc):
         raise SystemExit(f"no MIPS compiler at {gcc} (docs/superdisc.md, 'Toolchain')")
@@ -129,6 +140,7 @@ def rle(px: np.ndarray) -> bytes:
 
 
 def text_strip(text, size, font_px=10, color=(255, 255, 255), align="left", shadow=True):
+    """`text` drawn on a transparent RGBA picture of `size` (w, h), squeezed to fit if too long."""
     w, h = size
     im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
@@ -159,11 +171,13 @@ HEADER_SUB = "SUPERDISC INSTALLER"
 
 
 def set_header(name, sub="INSTALLER"):
+    """Set the header line drawn at the top of the menu (both upper-cased), e.g. "3RD MIX OMNI"."""
     global HEADER_NAME, HEADER_SUB
     HEADER_NAME, HEADER_SUB = name.upper(), sub.upper()
 
 
 def header_picture():
+    """The 320 x 24 header: HEADER_NAME and HEADER_SUB."""
     im = Image.new("RGBA", (320, 24), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     big, small = _font(15), _font(9)
@@ -178,6 +192,7 @@ def header_picture():
 
 
 def footer_picture():
+    """The 320 x 16 footer with the button help."""
     im = Image.new("RGBA", (320, 16), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     f = _font(9)
@@ -187,6 +202,7 @@ def footer_picture():
 
 
 def confirm_picture():
+    """The "INSTALL MIX?" confirm panel (START = yes, L/R = back)."""
     im = Image.new("RGBA", CONFIRM, (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     # an opaque panel, so the question doesn't sit on top of the menu text
@@ -229,6 +245,8 @@ def banner_from(picture: Image.Image, title: str):
 
 
 def plain_banner(title: str, rgb=(40, 60, 140)):
+    """A 144 x 64 banner of diagonal stripes in colour `rgb` with `title` along the bottom (no game
+    art; makedisc uses this, with BANNER_RGB per game)."""
     g = Image.new("RGB", BANNER, rgb)
     d = ImageDraw.Draw(g)
     for i in range(0, BANNER[0] + BANNER[1], 12):
@@ -237,6 +255,7 @@ def plain_banner(title: str, rgb=(40, 60, 140)):
 
 
 def _caption(pic, title):
+    """Add the title band and a white border to a banner picture."""
     pic = pic.convert("RGBA")
     band = Image.new("RGBA", (BANNER[0], 14), (0, 0, 0, 170))
     pic.alpha_composite(band, (0, BANNER[1] - 14))
@@ -288,6 +307,8 @@ def title_screen(mix):
 
 # ---------------------------------------------------------------- the data block
 class _Blob:
+    """The data block being built; add() returns each piece's RAM address (word-aligned)."""
+
     def __init__(self):
         self.b = bytearray()
 
@@ -300,6 +321,8 @@ class _Blob:
 
 
 def _image(blob, px: np.ndarray, vx, vy, kind=0, mdec=None):
+    """Add a picture to the blob with its header {w, h, VRAM x, VRAM y, kind, size}: kind 0 is RLE
+    16-bit pixels (px), kind 1 MDEC data (mdec = (w, h, bytes)). Returns its address."""
     h, w = px.shape[:2] if mdec is None else (mdec[1], mdec[0])
     data = rle(px) if kind == 0 else mdec[2]
     return blob.add(struct.pack("<HHHHII", w, h, vx, vy, kind, len(data)) + data)
@@ -341,10 +364,12 @@ def data_block(table_addr, entries, video=None):
 
 # ---------------------------------------------------------------- the EXE
 def _o(a):
+    """File offset in PSX.EXE of RAM address a."""
     return a - LOAD + 0x800
 
 
 def table_address(exe) -> int:
+    """The menu table address the installer's lui/ori pair points at (after write_menu)."""
     hi = struct.unpack_from("<I", exe, _o(TABLE_LUI))[0] & 0xFFFF
     lo = struct.unpack_from("<I", exe, _o(TABLE_ORI))[0] & 0xFFFF
     return (hi << 16) | lo
@@ -374,10 +399,12 @@ def install(exe: bytes, data: bytes, menu_bin: bytes = None) -> bytes:
 
 
 def is_fancy(exe) -> bool:
+    """True if exe already has the graphical menu (it loads at MENU_ADDR)."""
     return struct.unpack_from("<I", exe, 0x18)[0] == MENU_ADDR
 
 
 def main(argv):
+    """`compile` or `preview OUT.png [TITLE...]`; see the module docstring."""
     if argv[:1] == ["compile"]:
         print(compile_menu(), os.path.getsize(BIN), "bytes")
     elif argv[:1] == ["preview"]:

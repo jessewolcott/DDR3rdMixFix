@@ -4,6 +4,15 @@ Instruction words are compared with version-dependent parts masked (jump targets
 immediates, load/store offsets), so relocated copies of the same code still match.
 
     locate(ref, p, addr, n=8) -> [addresses in p]
+    best(ref, p, addr) -> (address, (before, after)) or (None, None)
+
+ref and p are mips.Prog objects. tools/fix3.py has its own copy of this matcher (fix3.locate,
+which also requires the centre word to be identical); this module is the general one, for
+porting an address found in one version to another by hand:
+
+    import mips, portmatch
+    k2 = mips.Prog("Source/work/k2_prog.exe"); us = mips.Prog("Source/work/usa_prog.exe")
+    portmatch.best(k2, us, 0x80074d14)
 """
 import mips
 
@@ -11,6 +20,8 @@ _LS = mips._LOADSTORE
 
 
 def norm(w):
+    """Word w with version-dependent parts masked: None for j/jal, opcode and registers only for
+    lui, loads/stores and addiu from a non-zero register, the whole word otherwise."""
     op = w >> 26
     if op in (2, 3):
         return None
@@ -20,6 +31,8 @@ def norm(w):
 
 
 def locate(ref, p, addr, n=8, before=None, after=None):
+    """Addresses in p where the words around them match ref's words around addr (norm-masked).
+    The window is `before` words before and `after` after (both default n)."""
     b = n if before is None else before
     a = n if after is None else after
     pat = [norm(ref.w(addr + 4 * k)) for k in range(-b, a + 1)]

@@ -5,7 +5,14 @@ of 12-byte entries {u32 path pointer, u32 key, u32 key2}, indexed by the audio n
 music database records hold at +10 (full song) and +11 (preview). The keys decrypt the file
 (tools/lib/k573mp3.py). Korea 2: 170 strings at 0x80016330, table at 0x800bfd20.
 
-    find(exe) -> AudioTable(base, entries=[(number, key, key2)], str_lo, str_hi)
+    t = find(exe)          # exe: the program (PS-X EXE bytes)
+    t.base, t.count        # table address and entry count (Korea 2: 0x800bfd20, 170; PLUS DVD 0x800c013c, 184)
+    t.entries[i]           # (key, key2) of audio file i
+    t.ptr(i)               # address of its path string
+    t.str_lo, t.str_hi     # the block holding the path strings
+    t.end                  # address after the last entry
+
+Used by tools/merge3.py to read the donors' keys and to find the table it relocates.
 """
 import re
 import struct
@@ -15,11 +22,16 @@ PATH_RE = re.compile(rb"/[A-Z0-9]{3}/D(\d{4})\.DAT\0")   # /DAT/ on the game dis
 
 
 def _w(exe, a):
+    """u32 at RAM address a of a program loaded at BASE."""
     return struct.unpack_from("<I", exe, a - BASE + 0x800)[0]
 
 
 class AudioTable:
+    """The audio table found in one program (see the module docstring for the attributes)."""
+
     def __init__(self, exe):
+        """Find every path string, then the run of 12-byte entries pointing at them. Asserts that
+        the entries are contiguous and that entry i points at "Di"'s string."""
         strs = {}
         for m in PATH_RE.finditer(exe):
             strs[m.start() - 0x800 + BASE] = int(m.group(1))
@@ -42,12 +54,15 @@ class AudioTable:
             self.ptrs.append(p)
 
     def ptr(self, i):
+        """Address of entry i's path string."""
         return self.ptrs[i]
 
     @property
     def end(self):
+        """Address just after the table."""
         return self.base + 12 * self.count
 
 
 def find(exe):
+    """AudioTable of program bytes exe (raises AssertionError/ValueError if there is none)."""
     return AudioTable(exe)

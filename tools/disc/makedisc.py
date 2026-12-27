@@ -28,7 +28,18 @@ Game data comes from the stock discs under Source/ unless overridden per game:
 Every literal CD path in an onboard image (Korea2/USA name each file) must exist on the disc,
 or the build stops: that catches a patched program whose song files weren't supplied.
 
-Based on DDRShine's disc builder (H:/Github/DDRShine/tools/builds.py make_disc, docs/superdisc.md).
+Inputs (Source/ is git-ignored): the stand-alone discs at the K2_ISO, PLUS_GM, USA_* paths below;
+PLUS's flash images at Source/work/3rdplus_G.bin / 3rdplus_C.bin (the SuperDisc DVD's IN/3PG and
+IN/3PC); the SuperDisc PSX.EXE from the first of DVD_CANDIDATES that exists ($DDRFIX_SUPERDISC =
+a DVD image or a PSX.EXE, Source/superdisc/PSX.EXE, DDRShine's DVD image). chdman.exe comes from
+$DDRFIX_MAME (default H:\Github\mame). The graphical menu needs Pillow and numpy.
+
+Outputs: OUT.iso, OUT.chd (unless --no-chd) and OUT.json: the menu, each game's folders and file
+counts, the patches made ("/DAT/ -> /3KV/ x340", ...), the number of literal CD paths checked,
+and which media it fits (MEDIA). tools/mame3.py and mametest.py read the .json to find the menu.
+
+Based on DDRShine's disc builder (H:/Github/DDRShine/tools/builds.py make_disc, docs/superdisc.md;
+both in the DDRShine repo).
 """
 import argparse
 import json
@@ -104,6 +115,8 @@ BANNER_RGB = {"k2": (150, 40, 70), "usa": (30, 60, 150), "plus": (150, 110, 20),
 
 
 def source_path(rel):
+    """Absolute path of a Source/-relative disc image; a .bin (MODE1/2352) is converted to an
+    .iso in Source/work first (bin_to_iso)."""
     p = os.path.join(SOURCE, rel)
     if p.lower().endswith(".bin"):
         return bin_to_iso(p)
@@ -128,6 +141,8 @@ def bin_to_iso(path):
 
 
 def superdisc_exe():
+    """The SuperDisc installer program (PSX.EXE bytes) from the first DVD_CANDIDATES entry that
+    exists: a PSX.EXE file is read as is, an image has PSX.EXE read out of it. SystemExit if none."""
     for c in DVD_CANDIDATES:
         if not c or not os.path.exists(c):
             continue
@@ -143,6 +158,7 @@ def superdisc_exe():
 
 
 def _kv(pairs, games):
+    """Parse repeated GAME=VALUE options into {game: value}; SystemExit for an unknown game."""
     out = {}
     for p in pairs or []:
         g, _, v = p.partition("=")
@@ -164,6 +180,7 @@ def read_image(spec):
 
 
 def dir_files(d):
+    """{NAME (upper case): ("file", absolute path)} for the plain files in folder d."""
     out = {}
     for name in sorted(os.listdir(d)):
         p = os.path.join(d, name)
@@ -173,7 +190,17 @@ def dir_files(d):
 
 
 def plan(game_ids, over):
-    """-> (menu, files, report). files: {disc path: isowrite source}."""
+    """Work out the disc's contents and patch each game's onboard image.
+
+    game_ids: games in menu order (GAMES keys); over: {'onboard', 'card', 'cd', 'cd_add',
+    'cd_extra', 'title', 'folder': {game: value}} from the command line.
+    Per game: collect its CD folder(s) (stock, or --cd / --cd-add), the --cd-extra second folder,
+    rename the folder strings in the program (cdpaths.rename_folder), name the images
+    (cdpaths.name_images), reseal checksum.dat if the image has one, and check that every literal
+    CD path the program names is on the disc.
+    Returns (menu, files, report): menu = [(title, onboard path, card path or None)] for the
+    installer; files = {disc path: isowrite source}; report = one dict per game for the .json.
+    Raises SystemExit on a missing file, a folder clash or an unexpected image."""
     menu, files, report = [], {}, []
     used_folders = {}
     for gid in game_ids:
@@ -276,6 +303,7 @@ def plan(game_ids, over):
 
 
 def same_bytes(a, b):
+    """True if two isowrite sources hold the same bytes (compared by size, then content key)."""
     if a == b:
         return True
     if _size(a) != _size(b):
@@ -285,10 +313,17 @@ def same_bytes(a, b):
 
 
 def _size(src):
+    """Byte size of an isowrite source: ("iso", path, lba, size), ("file", path) or ("bytes", data)."""
     return src[3] if src[0] == "iso" else os.path.getsize(src[1]) if src[0] == "file" else len(src[1])
 
 
 def menu_exe(menu, style="graphical", header="DDR FIX", game_ids=(), video=None):
+    """The installer PSX.EXE with our menu written in.
+
+    menu: [(title, onboard path, card path)]; style: "graphical" or "text"; header: the
+    graphical menu's header line; game_ids: for each entry's banner colour and info lines;
+    video: background video file/folder, "none", or None for the default (cached in
+    Source/work/menu-video-<budget>.bin). Returns the program bytes."""
     exe = bytearray(superdisc_exe())
     exe = installer.write_menu(exe, menu)
     # the installer opens its default image (/cdrom/IN/8G) at start-up and stops with ERROR 113
@@ -326,6 +361,11 @@ def menu_exe(menu, style="graphical", header="DDR FIX", game_ids=(), video=None)
 
 def build(out_iso, game_ids, over, style="graphical", chd=True, volume="DDRFIX", header="DDR FIX",
           video=None):
+    """Build the disc: plan(), the installer under its four boot names, then the ISO (identical
+    files stored once), the CHD (chd=True; needs chdman) and the .json.
+
+    out_iso: output path; game_ids, over: as for plan(); style: menu style; volume: ISO volume id;
+    header: menu header; video: as for menu_exe(). Returns the dict written to the .json."""
     menu, files, report = plan(game_ids, over)
     exe = menu_exe(menu, style, header, game_ids, video)
     for n in BOOT_NAMES:
@@ -357,12 +397,15 @@ def build(out_iso, game_ids, over, style="graphical", chd=True, volume="DDRFIX",
 
 
 def fits(sectors):
+    """{media name: True if a disc of this many 2048-byte sectors fits} for each MEDIA entry."""
     return {name: sectors <= cap for name, cap in MEDIA}
 
 
 def size_report(game_ids, over):
+    """Print the space each top-level folder takes and an estimated total against each MEDIA size
+    (an estimate: identical files are counted twice here, unlike in the real build)."""
     menu, files, report = plan(game_ids, over)
-    exe_sz = 330 * 1024 + 0xE0000
+    exe_sz = 330 * 1024 + 0xE0000      # PSX.EXE plus the graphical menu's 0xE0000-byte prefix
     per = {}
     for p, src in files.items():
         top = p.split("/")[0]
@@ -376,7 +419,12 @@ def size_report(game_ids, over):
 
 
 def selftest():
-    """Korea2 from DDR3RDKV2.ISO with our patches must equal the SuperDisc DVD's IN/3KG."""
+    """Korea2 from DDR3RDKV2.ISO with our patches must equal the SuperDisc DVD's IN/3KG.
+
+    Renames /DAT/ to /3KV/ and names the images IN/3KG / IN/3KC on the stock Korea 2 image, then
+    compares with the DVD's IN/3KG. Needs the DVD *image* (an .iso among DVD_CANDIDATES; a bare
+    PSX.EXE isn't enough: then the next() below raises StopIteration). Prints the result and
+    returns True if equal (or if the Korea 2 disc is missing, which skips the test)."""
     if not os.path.exists(source_path(K2_ISO)):
         print("selftest needs", K2_ISO, "in Source/ (the 3rd-mix repo); skipped")
         return True
@@ -390,6 +438,7 @@ def selftest():
 
 
 def main():
+    """Command line: build, size or selftest (see the module docstring)."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name in ("build", "size"):

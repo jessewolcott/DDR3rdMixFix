@@ -6,6 +6,18 @@
 A `lui rX,hi` is followed by uses `addiu/ori/load/store ...,lo(rX)`. repoint() finds every use
 whose effective address falls in the block, then rewrites its lui and all of that lui's uses. It
 refuses when a lui also feeds an address outside the block (the new hi would break that use).
+
+Why this is needed: MIPS code builds a 32-bit address in two instructions, `lui rX,hi` then a use
+with a signed 16-bit low half (`addiu rY,rX,lo`, `lw rY,lo(rX)`, ...). Moving a table means
+rewriting both halves of every such pair. Finding the pairs is the hard part: the use can be
+several instructions after the lui, in a branch delay slot, or past a branch. lui_uses() follows
+the code forward from each lui until rX is overwritten, a call clobbers it, or the window ends,
+and it skips code after an unconditional jump unless a branch seen earlier lands there.
+Addresses formed through gp (gp-relative) aren't handled; the blocks merge3.py moves are not
+addressed that way.
+
+Used by tools/merge3.py (audio table, state array, mdb buffer, flash file-table copy). Every
+rewritten pair is logged ("lui 80091664: 80091668 -> 8000ac00" in merge.txt).
 """
 import struct
 
@@ -14,11 +26,13 @@ LOADSTORE = (0x09, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x28, 0x29, 0x2A, 0
 
 
 def _words(exe):
+    """The program's code (after the 0x800-byte header) as a list of u32 words."""
     n = (len(exe) - 0x800) // 4
     return list(struct.unpack_from(f"<{n}I", exe, 0x800))
 
 
 def _s16(v):
+    """16-bit value as signed."""
     return v - 0x10000 if v & 0x8000 else v
 
 
@@ -35,6 +49,8 @@ def _writes(w):
 
 
 def _branch_target(W, j):
+    """Word index a conditional branch at index j jumps to (beq/bne/blez/bgtz, bltz/bgez and
+    their -al forms), or None if W[j] isn't one."""
     x = W[j]
     op = x >> 26
     if op in (0x04, 0x05, 0x06, 0x07) or (op == 0x01 and ((x >> 16) & 31) in (0, 1, 16, 17)):
@@ -98,6 +114,12 @@ def lui_uses(W, i, window=24):
 
 
 def repoint(exe, old_lo, old_hi, new_lo, log=None):
+    """Move every reference into [old_lo, old_hi) by new_lo - old_lo.
+
+    exe: program bytes (bytearray, rewritten in place); log: list to append one line per lui.
+    For each lui with a use inside the block: every use must be inside (RuntimeError otherwise),
+    a new hi is chosen so each new low half fits a signed 16 bits, and the lui and its uses are
+    rewritten. Returns [(lui address, [use addresses])]."""
     W = _words(exe)
     delta = new_lo - old_lo
     changed = []

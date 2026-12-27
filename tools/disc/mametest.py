@@ -10,6 +10,16 @@ digital I/O, 32 MB card in slot 2, no cassette) at DDRFIX_MAME (default H:/Githu
 OUT/install/  snapshots of the menu and the install (inst_*.png), install_sheet.png
 OUT/boot/     snapshots of the boot (*.png), boot_sheet.png
 Based on DDRShine's `ddrshine.py test` (H:/Github/DDRShine/tools/ddrshine.py cmd_test).
+
+Example on a built disc (the .json next to the CHD gives the menu):
+
+    python tools/disc/mametest.py --chd Source/out/discs/DDR3rdMixOmni/DDR3rdMixOmni.chd --entry 1 \
+        --out Source/runs/omni_plus --seq "120:C,122:S,124:S" --stop 200
+
+Unlike tools/mame3.py, this sets DDRS_CONFIRM=1 by itself when the disc's menu is graphical.
+--seq is the short "time:keys" form of tools/disc/lua/boot.lua, not a sequence file; use
+tools/mame3.py run for sequence files, watches and debugger breakpoints. Environment:
+DDRFIX_MAME (MAME folder), DDRFIX_MAME_TIMEOUT (s, default 3600).
 """
 import argparse
 import json
@@ -28,6 +38,8 @@ TIMEOUT = int(os.environ.get("DDRFIX_MAME_TIMEOUT", "3600"))
 
 
 def sheet(folder, prefix, out, cols=4):
+    """Contact sheet of folder's PNGs whose names start with prefix (320x240 tiles, cols wide),
+    written to out. Returns out, or None if there are no snapshots."""
     from PIL import Image
     shots = sorted((f for f in os.listdir(folder) if f.startswith(prefix) and f.endswith(".png")),
                    key=lambda f: (len(f), f))
@@ -43,6 +55,9 @@ def sheet(folder, prefix, out, cols=4):
 
 
 def run(chd, entry, out, seq, stop, every, test_hold=8, skip_install=False):
+    """Install entry `entry` of `chd` into OUT/nvram (unless skip_install), then boot it with
+    lua/boot.lua: DIP 4 on, TEST held for test_hold s, keys from seq ("t:keys,..."), a snapshot
+    every `every` s, stop at `stop` s. Writes install.log, boot.log, the sheets and run.json."""
     out, chd = os.path.abspath(out), os.path.abspath(chd)
     meta = json.load(open(os.path.splitext(chd)[0] + ".json"))
     nv = os.path.join(out, "nvram")
@@ -76,6 +91,7 @@ def run(chd, entry, out, seq, stop, every, test_hold=8, skip_install=False):
 
 
 def main():
+    """Command line for run()."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--chd", required=True)
     ap.add_argument("--entry", type=int, required=True)

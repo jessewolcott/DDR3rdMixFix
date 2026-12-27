@@ -1,6 +1,8 @@
 # Fix 4: AMD remixes without the character requirement
 
-`python tools/fix3.py apply --version k2 --fix hidden --out Source/out/k2`
+`python tools/fix3.py apply --version k2 --fix hidden --out Source/out/k2_hidden`
+
+The build applies this fix for you (`tools/merge3.py`, see [getting-started.md](getting-started.md)). The command above patches the stock image on its own, for testing; give it its own `--out` folder so it doesn't overwrite the merged build in `Source/out/k2`. Every site, per version: [address-reference.md](address-reference.md).
 
 ## How it works (Korea 2)
 
@@ -48,6 +50,13 @@ character. DDR USA has no character-locked songs: Jam Jam Reggae and LUV TO ME a
 there and the other two aren't on the disc.
 
 ## Verified in MAME (Korea 2)
+
+![The four AMD remixes on the wheel](images/amd-remixes.png)
+
+*The fixed build's S.S.R. wheel with the default character pair: gentle stress, Jam Jam Reggae,
+LUV TO ME and GRADIUSIC CYBER. Rightmost: stock with the same pair, which shows only gentle
+stress.*
+
 
 All four remixes are on the S.S.R. wheel with the default character (BOLDO & TRACY):
 `Source/review/k2_4_hidden_amd.png`. Stock with the same character shows only gentle stress.

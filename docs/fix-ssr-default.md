@@ -1,6 +1,8 @@
 # Fix 1: boot in S.S.R. mode; 3rdMIX mode behind a code
 
-`python tools/fix3.py apply --version k2 --fix ssr --out Source/out/k2`
+`python tools/fix3.py apply --version k2 --fix ssr --out Source/out/k2_ssr`
+
+The build applies this fix for you (`tools/merge3.py`, see [getting-started.md](getting-started.md)). The command above patches the stock image on its own, for testing; give it its own `--out` folder so it doesn't overwrite the merged build in `Source/out/k2`. Every site, per version: [address-reference.md](address-reference.md).
 
 ## How the mode works (Korea 2)
 
@@ -39,6 +41,13 @@ The same six sites are found by pattern in the other versions (`tools/fix3.py li
 8001e444 8002058c 80020194 80020d18. PLUS and USA have no S.S.R. mode, so the fix doesn't apply.
 
 ## Verified in MAME (Korea 2, `Source/runs/k2u_fix`)
+
+![Stock title vs S.S.R. by default](images/ssr-default-boot.png)
+
+*Left to right: stock Korea 2's title (3rdMIX mode); the fixed build's title, in S.S.R. mode from
+boot; the same screen before any code is entered; Select Music in 3rdMIX mode (blue) after ◄►◄ on
+the fixed build.*
+
 
 * Mode byte is 2 from boot; title shows the STEP STEP SSR REVOLUTION logo; select music is red
   with the SSR badge and TOUGH (`Source/review/k2_1_ssr_default.png`, run `play`).

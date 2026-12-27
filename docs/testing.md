@@ -4,6 +4,27 @@ The harness uses the `ddrshine` machine (`H:\Github\mame\ksys573.exe`, set `DDR3
 change) and the SuperDisc installer from the DVD image (`Source/clarity-with-stage2-dvd.iso`, or
 DDRShine's copy; set `DDR3_DVD`).
 
+Two ways to get a disc to test:
+
+* **The real discs** from `tools/disc/build3rdfix.py` ([installer.md](installer.md)): install them
+  with step 2 below. This is how the 60 s builds were tested.
+* **A quick test disc** from `tools/testdisc.py` (step 1): text menu, folders under their stock
+  names. It can't carry a merged build's second audio folder, so use it for stock images and the
+  fixes alone.
+
+Environment variables:
+
+| Variable | Used by | Default |
+|---|---|---|
+| `DDR3_MAME` | `mame3.py`, `testdisc.py` (chdman) | `H:\Github\mame` |
+| `DDR3_DVD` | `testdisc.py`, `versions.py` | `Source/clarity-with-stage2-dvd.iso`, then DDRShine's |
+| `DDR3_MAME_TIMEOUT` | `mame3.py` (seconds of real time per MAME run) | 3600 |
+| `DDRS_CONFIRM` | `tools/mame/lua/install.lua`: `1` presses Start again on "INSTALL MIX?" | unset |
+| `DDRFIX_MAME`, `DDRFIX_MAME_TIMEOUT` | `tools/disc/makedisc.py` (chdman), `tools/disc/mametest.py` | `H:\Github\mame`, 3600 |
+
+MAME's "digital-id.bin WRONG CHECKSUMS" warning is expected on the `ddrshine` machine
+([troubleshooting.md](troubleshooting.md#mame-harness)).
+
 1. **Test disc**: the installer, a text menu and the images to test.
 
    ```
@@ -22,7 +43,13 @@ DDRShine's copy; set `DDR3_DVD`).
 
    ```
    python tools/mame3.py install --chd Source/discs/k2fix/k2fix.chd --entry 0 --out Source/runs/k2fix
+   # a built disc (graphical menu):
+   set DDRS_CONFIRM=1
+   python tools/mame3.py install --chd Source/out/discs/DDR3rdKorea2Fix/DDR3rdKorea2Fix.chd --entry 0 --out Source/runs/t60_k2
    ```
+
+   The run folder gets `nvram/` (the installed flash, card and RTC), `install.json`, `install.log`
+   and `snap_install/`. On the omni disc, entry 0 is Korea2 and entry 1 is PLUS.
 
 3. **Run** a sequence on a copy of that flash:
 
@@ -33,24 +60,51 @@ DDRShine's copy; set `DDR3_DVD`).
    Snapshots go to `Source/runs/k2fix/play/snap`, the log to `mame.log` (and `error.log` with
    `--debug`). `python tools/sheet.py DIR/snap DIR/sheet.png 6` makes a contact sheet.
 
-## Sequence files (`tools/mame/lua/seq.lua`)
+## Sequence files
 
-One action per line, `<seconds> <action>`:
+Played by `tools/mame/lua/seq.lua`. One action per line, `<seconds> <action>`, where seconds are
+emulated time since power-on; `#` starts a comment. Addresses and values are hex.
 
-* `press <keys> [dur]`, `hold`, `release`: keys `L D U R S` are P1 pad and Start, lowercase P2,
-  `B` / `X` the P1 ◄ / ► menu buttons, `A` button 1, `C` coin.
-* `snap`, `dump <name>` (4 MB of RAM), `poke <addr> <8|16|32> <val>`, `exit`.
+* `coin`, `press <keys> [dur]` (default 0.15 s), `hold <keys>`, `release <keys>`: keys `L D U R S`
+  are P1 pad and Start, `l d u r s` P2 pad and Start, `B` / `X` the P1 ◄ / ► menu buttons, `A`
+  button 1, `C` coin.
+* `snap`, `dump <name>` (4 MB of RAM from 0x80000000 to `<run>/<name>.bin`),
+  `poke <addr> <8|16|32> <val>`, `exit`.
+* `tap <start> <end>`: from then on, print every CPU write into the range with its PC
+  (`ddr3: tap t=... pc=... addr=... data=...` in `mame.log`).
 * `wp|rp <addr> [len]`, `bp <addr>` (needs `--debug`): logs `ddr3 wp pc=... addr=... data=...`.
 * `bps <addr> [reg]` (needs `--debug`): breakpoint that logs 32 bytes at the address in `reg`
   (default `a0`), e.g. the path given to the CD file search. Output in `<run>/error.log`.
 * Directives: `every <s>` (snapshot every s seconds), `watch <addr> <8|16|32> [name]` (log changes),
   `pokeall <addr> <8|16|32> <val>`.
 
+An example, shortened from the idle 60 s timer test on Korea2 (`Source/seq/t60_k2_idle.txt`; the
+cabinet is on free play, so no coin):
+
+```
+watch 800d5ab0 16 scene
+watch 800d5aa4 32 counter
+112 press S 0.3
+114.5 press S 0.3
+116.5 press S 0.2
+119.5 press S 0.2
+121.5 press S 0.2
+every 1
+215 exit
+```
+
+The five Starts take the game from the title, through the play-style pop-up and the two screens
+before Select Music, to Select Music, which opens at about 122.5 s; nobody touches the wheel after
+that. (The
+real file lists its snapshot times one by one instead of `every 1`.) Every action and
+watch is logged to `<run>/mame.log` as `ddr3: ...` lines.
+
 Korea 2 timings with the harness: title ~112 s (first Start), mode codes on the title between the
 two Starts, select music ~123 s, gameplay ~139 s.
 
 Useful Korea 2 addresses: scene 0x800d5ab0 (u16), mode 0x800d5abc, P1 state 0x800d5acc,
-P1 options 0x800d5afc, chosen character pair 0x800d5abd.
+P1 options 0x800d5afc, chosen character pair 0x800d5abd, Select Music counter 0x800d5aa4. More in
+[address-reference.md](address-reference.md#useful-ram-addresses-korea-2).
 
 ## Quick test without an install
 

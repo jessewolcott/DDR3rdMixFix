@@ -16,19 +16,23 @@ Three discs, built by one command (`tools/disc/build3rdfix.py`):
 What each game gets:
 
 * **Songs:** the merged all-songs library, `tools/merge3.py` ([merge-plan.md](merge-plan.md)).
-* **Fixes:** `tools/fix3.py` and `docs/fix-*.md`.
+* **Fixes:** `tools/fix3.py` and the `fix-*.md` docs ([fix-ssr-default.md](fix-ssr-default.md),
+  [fix-play-style.md](fix-play-style.md), [fix-vivid.md](fix-vivid.md),
+  [fix-hidden-remixes.md](fix-hidden-remixes.md)).
   * Korea 2: S.S.R. mode at boot, the play-style pop-up, VIVID by default, the AMD remixes, a 60 s
     Select Music timer.
   * PLUS: the play-style pop-up, the AMD remixes and the 60 s Select Music timer. PLUS has no mode
     select or VIVID to change.
-  * The timer is `docs/wheel-timer.md`.
+  * The timer is [wheel-timer.md](wheel-timer.md).
 
 **DDR USA is on hold.** It does not boot on these discs, because its boot program requires DDR
 USA's own security cassette. It is not on the omni disc and not in the default build.
-`GAMES["usa"]` and the `usa` preset stay in `makedisc.py` for later (`docs/boot-usa.md`).
+`GAMES["usa"]` and the `usa` preset stay in `makedisc.py` for later ([boot-usa.md](boot-usa.md)).
 
 Everything Konami lives under `Source/` (git-ignored): the source discs, the SuperDisc `PSX.EXE`,
-and every image and disc built here.
+and every image and disc built here. [getting-started.md](getting-started.md) has the exact layout
+and the whole build step by step; [troubleshooting.md](troubleshooting.md) has the errors;
+[architecture.md](architecture.md) has the formats (flash filesystem, installer menu, disc layout).
 
 ## Contents
 
@@ -201,7 +205,7 @@ PLUS game disc's `DAT/`.
 
 DDR USA's boot program checks for DDR USA's own security cassette and will not start the game
 without it. The SuperDisc setup has no such cassette, so USA is left out of the disc set. Where
-that work stopped: `docs/boot-usa.md`.
+that work stopped: [boot-usa.md](boot-usa.md).
 
 ## Size budget
 
@@ -212,6 +216,7 @@ Sectors are 2048 bytes.
 | CD-R 74 min | 333,000 | 682 MB |
 | CD-R 80 min (sold as "700 MB") | 360,000 | 737 MB |
 | CD-R 90 min (sold as "800 MB") | 405,000 | 829 MB |
+| CD-R 99 min (sold as "870 MB") | 445,500 | 912 MB |
 | DVD-R | 2,295,104 | 4.7 GB |
 
 | Disc | Built | Fits |
@@ -272,8 +277,9 @@ Setup:
 * DDRShine's `ddrshine` machine: 573, digital I/O, 32 MB card in slot 2, no cassette.
 * Fresh flash for each install.
 * Tools: `tools/mame3.py install` and `run`, with `tools/mame/lua/seq.lua` sequences
-  (`docs/testing.md`).
-* The graphical menu's "INSTALL MIX?" confirm screen needs `DDRS_CONFIRM=1`.
+  ([testing.md](testing.md)).
+* The graphical menu's "INSTALL MIX?" confirm screen needs `DDRS_CONFIRM=1` (set it in the
+  environment for `mame3.py install`; `tools/disc/mametest.py` sets it itself).
 
 Screenshots: `Source/review/3rd_allsongs/` and, for the 60 s timer builds,
 `Source/review/wheel-timer-60/` (git-ignored).

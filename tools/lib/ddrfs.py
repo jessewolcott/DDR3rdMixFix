@@ -13,6 +13,21 @@ Layout found in IN/8GP (EXTREME PRO onboard image) on the SuperDisc:
 
 Names hash with khash(); the game's lookup is FUN_8002abe4, the reader FUN_8002ae58,
 the cipher FUN_8002ef94 and the LZ decoder FUN_8002aa60.
+
+The addresses and counts above are DDRShine's, for DDR EXTREME. On the 3rd-era images the same
+layout holds (file table at 0xFE4000, 16-byte entries, checksum.dat at 0xFE0000), with
+differences:
+  * the program is the first file named by the table whose data starts "PS-X EXE" (versions.py
+    finds it by that), stored raw on the onboard flash;
+  * the 3rd-era program copies only 8 sectors / 0x400 entries of the table into RAM at boot;
+    merge3.py raises that to 16 sectors / 0x800 entries (docs/merge-plan.md, step 5);
+  * no 3rd-era file seen here is encrypted.
+tools/patch/filetable.py and tools/mixes/profile.py, named below, are in the DDRShine repo.
+Used here by versions.py, fix3.py and merge3.py (reading), and flashw.py (TABLE_START, khash).
+
+    fs = FlashFS(G, C)                     # onboard and card image bytes (or file paths)
+    fs.entry("data/mdb/aa_mdb.bin")        # -> (sector, device, flags, size) or None
+    fs.read("data/mdb/aa_mdb.bin")         # decrypted and decompressed bytes
 """
 import struct
 
@@ -26,7 +41,9 @@ M32 = 0xFFFFFFFF
 
 
 def khash(name: str) -> int:
-    """Konami file-name hash: CRC-style, low 6 bits of each byte, poly 0x04C11DB7."""
+    """Konami file-name hash: CRC-style, low 6 bits of each byte, poly 0x04C11DB7.
+    name: a flash path such as "data/mdb/xana/xana.cms". Returns the 32-bit hash the table is
+    sorted by."""
     v = 0
     for ch in name.encode():
         for i in range(6):
@@ -38,6 +55,8 @@ def khash(name: str) -> int:
 
 
 def key_from_string(s: str) -> int:
+    """The cipher key for a key string: letters count 10-35 (a/A = 10), digits 0-9, other
+    characters their code. Returns the sum."""
     k = 0
     for ch in s:
         o = ord(ch)
@@ -62,8 +81,12 @@ def crypt(data: bytes, keystr: str = None, key: int = None) -> bytes:
 
 
 class FlashFS:
+    """Read-only view of a flash file system: the table at TABLE_START as {hash: (sector, device,
+    flags, size)}; device 0 is the onboard image, 1 the PC card image."""
+
     def __init__(self, onboard, card):
-        """onboard/card: file paths or the image bytes."""
+        """onboard/card: file paths or the image bytes. Reads the table up to the all-zero entry
+        (at most TABLE_MAX_PATCHED - 1 entries)."""
         self.onboard = onboard if isinstance(onboard, (bytes, bytearray)) else open(onboard, "rb").read()
         self.card = card if isinstance(card, (bytes, bytearray)) else open(card, "rb").read()
         self.table = {}
@@ -75,15 +98,19 @@ class FlashFS:
             self.table[h] = (sec, dev, flags, size)
 
     def entry(self, name_or_hash):
+        """The table entry (sector, device, flags, size) for a path or hash, or None."""
         h = khash(name_or_hash) if isinstance(name_or_hash, str) else name_or_hash
         return self.table.get(h)
 
     def raw(self, name_or_hash) -> bytes:
+        """The file's stored bytes, still encrypted/compressed if its flags say so."""
         sec, dev, flags, size = self.entry(name_or_hash)
         src = self.onboard if dev == 0 else self.card
         return src[sec * 0x800: sec * 0x800 + size]
 
     def read(self, name_or_hash) -> bytes:
+        """The file's contents: decrypted if flags >> 8, then LZ-decompressed if flags & 0xff == 1.
+        Compression type 2 raises NotImplementedError."""
         sec, dev, flags, size = self.entry(name_or_hash)
         data = self.raw(name_or_hash)
         if flags >> 8:

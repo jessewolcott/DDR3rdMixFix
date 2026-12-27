@@ -1,6 +1,27 @@
 # Copied from DDRShine (H:/Github/DDRShine/tools/disc/konami_lz.py), 2026-12-26.
+"""Konami's LZ compression, used by files in the 573 flash file system (flags & 0xff == 1).
+
+In this repo ddrfs.FlashFS.read() and versions.Version.read() decompress with it: most files
+on the five 3rd-era images have flag 1 (the music database data/mdb/*_mdb.bin is stored raw).
+merge3.py copies song files raw with their LZ flag and writes the new database uncompressed,
+so compress() isn't used by the build.
+
+Format: a control byte, then 8 tokens, one per control bit (LSB first). Bit 0: one literal
+byte. Bit 1: a byte b selects the token:
+  b < 0x80          long copy, length (b >> 2) + 3, distance ((b & 3) << 8) | next byte
+  0x80 <= b < 0xC0  short copy, length ((b >> 4) & 3) + 2, distance (b & 0x0F) + 1
+  0xC0 <= b < 0xFF  literal run of (b & 0x3F) + 8 bytes
+  0xFF              end of data
+A copy from before the start of the output reads zeros.
+
+    from konami_lz import decompress
+    mdb = decompress(raw_bytes)
+"""
+
+
 def decompress(data):
-    """Port of the game's LZ decoder (FUN_8002aa60 in the DDR Extreme main program)."""
+    """Port of the game's LZ decoder (FUN_8002aa60 in the DDR Extreme main program; the
+    3rd-era programs use the same format). data: compressed bytes. Returns the decoded bytes."""
     out = bytearray(); i = 0; n = len(data)
     while i < n:
         ctrl = data[i]; i += 1
@@ -20,7 +41,7 @@ def decompress(data):
                         return bytes(out)
                     length = (b & 0x3F) + 8
                     out += data[i:i + length]; i += length
-                    ctrl >>= 1
+                    ctrl >>= 1           # a literal run uses up its control bit here
                     continue
                 for _ in range(length):
                     p = len(out) - dist
