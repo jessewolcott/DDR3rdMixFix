@@ -267,9 +267,11 @@ and stops if one isn't on the disc.
   pointer and the entry count (at most 16 rows).
 - The default image path at 0x80300454 (`/cdrom/IN/8G` on the DVD) is opened at start-up; the
   installer stops with ERROR 113 if it is missing, so `makedisc.py` points it at our first entry.
-- The graphical menu (`fancymenu.py`): 0xE0000 bytes are prepended to the EXE so it loads at
-  0x80220000 (menu program at 0x80220000, its data at 0x80230000), and the call to the text menu
-  (`jal` at 0x8030baec) is pointed at it. When the player confirms, it calls the installer's own
+- The graphical menu (`fancymenu.py`): PSX.EXE keeps the SuperDisc's exact size and load address
+  (the shape known to boot on real cabinets). The menu program and its data are `MENU.BIN` in the
+  disc's root; a 456-byte stub in the EXE's dead printf jump table (0x80300a18) reads it into
+  0x80220000 with the installer's own open/read and runs it, or runs the text menu if the file
+  is missing or damaged. The call to the text menu (`jal` at 0x8030baec) is pointed at the stub. When the player confirms, it calls the installer's own
   entry-copy routine (0x80302010) and returns. It adds an "INSTALL MIX?" confirm screen.
 - The installer is stored under the four names the 573 boot ROMs look for: `PSX.EXE`, `QSY.DXD`,
   `SSW.BXF`, `TSV.AXG` (one extent, thanks to deduplication).

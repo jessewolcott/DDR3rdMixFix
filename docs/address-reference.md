@@ -233,9 +233,10 @@ From the SuperDisc DVD's installer (load address 0x80300000), patched by `lib/k5
 | 0x80317efc | `slti 13`: entry count |
 | 0x80317fcc, 0x80318024 | wrap value 12 (count − 1) |
 | 0x80300454 | default image path (`/cdrom/IN/8G` → our first entry's image) |
-| 0x8030baec | `jal 0x80317c08` (text menu) → `jal 0x80220000` (graphical menu) |
+| 0x8030baec | `jal 0x80317c08` (text menu) → `jal 0x80300a18` (the graphical menu's loader stub) |
+| 0x80300a18-0x80300bfc | dead printf jump table → the loader stub (`fancymenu/stub.bin`, 456 bytes) |
 | 0x80302010 | the installer's entry-copy routine (called by both menus) |
-| 0x80220000 / 0x80230000 | graphical menu program / its data block (prepended 0xE0000 bytes) |
+| 0x80220000 / 0x80230000 | graphical menu program / its data block (read from `MENU.BIN` by the stub) |
 
 ## Useful RAM addresses (Korea 2)
 
