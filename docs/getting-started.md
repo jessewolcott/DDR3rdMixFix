@@ -21,7 +21,7 @@ Contents:
 | Your own DDR SuperDisc DVD | Its installer program (`PSX.EXE`) and its PLUS flash images (`IN/3PG`, `IN/3PC`) | The discs are built around the SuperDisc installer. PLUS is built from the DVD's PLUS image because the stand-alone PLUS image needs its own security cassette |
 | Python 3.10 or newer | Every tool | 3.10 because of `str \| None` annotations. Built and tested with 3.10.11 on Windows |
 | `capstone` | `tools/lib/mips.py`, imported by `fix3.py` and `merge3.py` | `pip install capstone` |
-| `Pillow` and `numpy` | The graphical installer menu (`tools/disc/fancymenu.py`, `mdecvid.py`) and contact sheets | `pip install pillow numpy`. Not needed with `build3rdfix.py --text-menu` |
+| `Pillow` and `numpy` | The graphical installer menu (`lib/k573tools/k573/fancymenu.py`, `mdecvid.py`) and contact sheets | `pip install pillow numpy`. Not needed with `build3rdfix.py --text-menu` |
 | MAME's `chdman` | The `.chd` next to each ISO, for MAME | Optional: `--no-chd` skips it. Looked for in `DDRFIX_MAME` (default `H:\Github\mame`) |
 | A MAME build with the `ddrshine` machine | Testing only | From the DDRShine project: a System 573 with the digital I/O board, a 32 MB PC card in slot 2 and no cassette. `ksys573.exe` in `DDR3_MAME` (default `H:\Github\mame`) |
 | A CD burner and CD-Rs | The real thing | Every disc fits a 74-minute CD-R |
@@ -88,6 +88,9 @@ python -c "import sys; sys.path.insert(0, 'tools/lib'); from iso9660 import Iso;
 
 Run everything from the top of the repo. Times are from the author's Windows PC with the inputs on
 a local disk.
+
+The disc tools' shared code is the k573tools library in `lib/k573tools`, a git submodule: clone
+with `--recurse-submodules`, or run `git submodule update --init` once.
 
 ### 1. Check the discs are where the tools expect them (a few seconds)
 

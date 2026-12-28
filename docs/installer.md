@@ -301,13 +301,13 @@ Earlier stock-song builds also showed the play-style pop-up with nothing held, o
 | File | What |
 |---|---|
 | `tools/disc/build3rdfix.py` | Builds the three discs |
-| `tools/disc/makedisc.py` | The disc builder: game catalogue, presets, overrides, folder and image-name patches, literal-path check, checksum handling, ISO + CHD + JSON, `size`, `selftest` |
-| `tools/disc/cdpaths.py` | `rename_folder`, `name_images`, `literal_paths`, `onboard_sealed`, `reseal_onboard` |
-| `tools/disc/mametest.py`, `lua/install.lua`, `lua/boot.lua` | MAME install + boot test with a timed input sequence |
-| `tools/disc/installer.py`, `fancymenu.py`, `mdecvid.py`, `fancymenu/`, `fonts/`, `iso9660.py`, `isowrite.py`, `checksum.py` | Copied from DDRShine (each says so at the top). `isowrite.py` here stores identical files once; `fancymenu.py` takes a header name |
+| `tools/disc/makedisc.py` | The game catalogue, presets and `selftest`; it runs the shared builder `lib/k573tools/k573/discbuild.py` (overrides, folder and image-name patches, literal-path check, checksum handling, ISO + CHD + JSON, `size`, `selftest` |
+| `lib/k573tools/k573/cdpaths.py` | `rename_folder`, `name_images`, `literal_paths`, `onboard_sealed`, `reseal_onboard` |
+| `tools/disc/mametest.py` (runs `lib/k573tools/k573/disctest.py`), `lib/k573tools/mame/lua/install.lua`, `boot.lua` | MAME install + boot test with a timed input sequence |
+| `lib/k573tools/k573/installer.py`, `fancymenu.py`, `mdecvid.py`, `fancymenu/`, `fonts/`, `iso9660.py`, `isowrite.py`, `checksum.py` | The shared library (`lib/k573tools`, a git submodule also used by DDRShine and DDR5thMixFix). `isowrite.write(dedup=True)` stores identical files once; `fancymenu.set_header` names the disc |
 
-DDR5thMixFix has its own copy of these tools. The two repos are separate: changes for the 3rd discs
-go here only.
+The builder and its helpers live in the shared library `lib/k573tools` (`git submodule update --init`
+after cloning); the games, presets and patches for the 3rd discs live here.
 
 ## Open questions
 

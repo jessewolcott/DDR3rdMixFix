@@ -34,8 +34,10 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "lib"))
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "lib", "k573tools", "k573"))   # the shared library
 MAME_DIR = os.environ.get("DDR3_MAME", r"H:\Github\mame")
-LUA = os.path.join(HERE, "mame", "lua")
+LUA = os.path.join(HERE, "mame", "lua")                     # seq.lua
+LIB_LUA = os.path.join(os.path.dirname(HERE), "lib", "k573tools", "mame", "lua")   # install.lua (shared)
 TIMEOUT = int(os.environ.get("DDR3_MAME_TIMEOUT", "3600"))
 
 
@@ -53,7 +55,7 @@ def install(chd, entry, out):
 
     Reads the menu from the .json next to the CHD (written by makedisc.py or testdisc.py) to
     work out how many menu-right presses reach the entry. Drives the installer with
-    tools/mame/lua/install.lua for 900 emulated seconds. Writes OUT/install.json and install.log.
+    lib/k573tools/mame/lua/install.lua for 900 emulated seconds. Writes OUT/install.json and install.log.
     Does not set DDRS_CONFIRM: set it yourself for discs with the graphical menu."""
     import installer
     out = os.path.abspath(out)
@@ -65,7 +67,7 @@ def install(chd, entry, out):
     os.makedirs(out, exist_ok=True)
     env = dict(os.environ, DDRS_STOP="900", DDRS_MIX_PRESSES=str(installer.presses_for(entry, len(meta["menu"]))))
     r = subprocess.run(_common(chd, nv, snaps) + ["-snapname", "inst_%i", "-autoboot_script",
-                                                  os.path.join(LUA, "install.lua")],
+                                                  os.path.join(LIB_LUA, "install.lua")],
                        cwd=MAME_DIR, env=env, capture_output=True, text=True, timeout=TIMEOUT)
     open(os.path.join(out, "install.log"), "w").write(r.stdout + r.stderr)
     json.dump({"chd": chd, "entry": entry, "menu": meta["menu"][entry]}, open(os.path.join(out, "install.json"), "w"))

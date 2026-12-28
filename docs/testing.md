@@ -19,7 +19,7 @@ Environment variables:
 | `DDR3_MAME` | `mame3.py`, `testdisc.py` (chdman) | `H:\Github\mame` |
 | `DDR3_DVD` | `testdisc.py`, `versions.py` | `Source/clarity-with-stage2-dvd.iso`, then DDRShine's |
 | `DDR3_MAME_TIMEOUT` | `mame3.py` (seconds of real time per MAME run) | 3600 |
-| `DDRS_CONFIRM` | `tools/mame/lua/install.lua`: `1` presses Start again on "INSTALL MIX?" | unset |
+| `DDRS_CONFIRM` | `lib/k573tools/mame/lua/install.lua`: `1` presses Start again on "INSTALL MIX?" | unset |
 | `DDRFIX_MAME`, `DDRFIX_MAME_TIMEOUT` | `tools/disc/makedisc.py` (chdman), `tools/disc/mametest.py` | `H:\Github\mame`, 3600 |
 
 MAME's "digital-id.bin WRONG CHECKSUMS" warning is expected on the `ddrshine` machine

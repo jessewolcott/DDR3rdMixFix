@@ -9,8 +9,9 @@ uses is not free on the 3rdMIX Asia disc).
     reseal(G, C) -> (bad_before, bad_after) or raises if the spare bytes are not free
 
 Used by tools/fix3.py after patching (so merge3.py's output is sealed too) and tools/testdisc.py.
-makedisc.py has its own onboard-only reseal (tools/disc/cdpaths.reseal_onboard) for the bytes it
-changes when it writes a disc. Format of the checksum file: tools/lib/checksum.py.
+makedisc.py has its own onboard-only reseal (cdpaths.reseal_onboard) for the bytes it changes
+when it writes a disc. Format of the checksum file: checksum.py; both are in the shared library
+(lib/k573tools/k573/), which tools/fix3.py and tools/testdisc.py put on sys.path.
 """
 import checksum
 
@@ -31,9 +32,10 @@ def reseal(G: bytearray, C: bytes, force=False):
     reseal of this image. Returns (bad blocks before, bad blocks after) as checksum.verify lists;
     after is [] on success. Raises ValueError if the spare bytes are in use and not force."""
     ck = bytes(G[CK:CK + 0x2000])
-    before = checksum.verify(G, C, ck)
+    # zero_is_no_card: a card block count of 0 means no card (DDR USA), not 0xe0 as on EXTREME
+    before = checksum.verify(G, C, ck, zero_is_no_card=True)
     if not (comp_free(G) or force):
         raise ValueError("checksum spare bytes at 0xFE3C00 are in use")
-    checksum.regenerate(G, C, ck, CK, comp=COMP)
-    after = checksum.verify(G, C, bytes(G[CK:CK + 0x2000]))
+    checksum.regenerate(G, C, ck, CK, comp=COMP, zero_is_no_card=True)
+    after = checksum.verify(G, C, bytes(G[CK:CK + 0x2000]), zero_is_no_card=True)
     return before, after

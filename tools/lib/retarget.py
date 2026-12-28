@@ -33,7 +33,7 @@ def retarget(G: bytearray, onboard: str, card: str | None):
     The loader path is the first "/cdrom/..." string in 0x800-0x2000 (the loader); the card path
     is the one "/CARD.DAT" or "/IN/xxx" string after 0x2000 (already-retargeted images match too).
     Returns [(offset, old, new)]; ValueError if a string isn't found or is ambiguous.
-    Used by tools/testdisc.py; makedisc.py uses tools/disc/cdpaths.name_images instead."""
+    Used by tools/testdisc.py; makedisc.py uses cdpaths.name_images (lib/k573tools/k573) instead."""
     done = []
     m = LOADER.search(G, 0x800, 0x2000)
     if not m:

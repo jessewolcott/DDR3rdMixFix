@@ -222,7 +222,7 @@ bytes 0xFE3C00-0xFE4000 (`tools/lib/reseal.py`); files kept below 0xFE0000 (`fla
 
 ## Installer (PSX.EXE)
 
-From the SuperDisc DVD's installer (load address 0x80300000), patched by `tools/disc/installer.py`,
+From the SuperDisc DVD's installer (load address 0x80300000), patched by `lib/k573tools/k573/installer.py`,
 `fancymenu.py` and `makedisc.py`:
 
 | Address | What |

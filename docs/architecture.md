@@ -24,7 +24,7 @@ Contents:
         |
         v
  tools/versions.py          opens each disc: GAME.DAT, CARD.DAT, flash file table, program, mdb
-        |                   (tools/lib/iso9660.py, ddrfs.py, konami_lz.py)
+        |                   (lib/k573tools/k573/iso9660.py, ddrfs.py, konami_lz.py)
         v
  tools/merge3.py k2|plus    adds the missing songs: flash files, mdb records, audio table,
         |                   program relocation (tools/lib/audiotab.py, reloc.py, flashw.py, mips.py)
@@ -40,7 +40,7 @@ Contents:
         |                   ISO with identical files stored once (isowrite.py), CHD (chdman)
         |                   -> Source/out/discs/<name>/<name>.iso, .cue, .chd, .json
         v
- tools/mame3.py install/run MAME tests on the ddrshine machine (tools/mame/lua/install.lua, seq.lua)
+ tools/mame3.py install/run MAME tests on the ddrshine machine (lib/k573tools/mame/lua/install.lua, seq.lua)
  tools/flashnv.py           quick-flash an image into an installed nvram (skips the install)
  tools/sheet.py             contact sheets of the snapshots
         |
@@ -146,7 +146,7 @@ holds a stale copy of the old program and why `makedisc.py` counts every folder 
 
 ### checksum.dat
 
-The "C1" file at 0xFE0000 ([tools/lib/checksum.py](../tools/lib/checksum.py)):
+The "C1" file at 0xFE0000 ([lib/k573tools/k573/checksum.py](../lib/k573tools/k573/checksum.py)):
 
 - a 16-byte header: "C1", the onboard block count (0x80) and the card block count (0xe0; 0 on DDR
   USA, which has no card);

@@ -3,7 +3,7 @@
 The program holds one path string per CD audio file ("/DAT/D0000.DAT", 16 bytes each) and a table
 of 12-byte entries {u32 path pointer, u32 key, u32 key2}, indexed by the audio number that the
 music database records hold at +10 (full song) and +11 (preview). The keys decrypt the file
-(tools/lib/k573mp3.py). Korea 2: 170 strings at 0x80016330, table at 0x800bfd20.
+(k573mp3.py in lib/k573tools/k573). Korea 2: 170 strings at 0x80016330, table at 0x800bfd20.
 
     t = find(exe)          # exe: the program (PS-X EXE bytes)
     t.base, t.count        # table address and entry count (Korea 2: 0x800bfd20, 170; PLUS DVD 0x800c013c, 184)

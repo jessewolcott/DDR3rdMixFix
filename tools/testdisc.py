@@ -37,6 +37,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "lib"))
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "lib", "k573tools", "k573"))   # the shared library
 
 import checksum  # noqa: E402
 from reseal import comp_free, reseal  # noqa: E402
@@ -107,7 +108,7 @@ def make(out_iso, entries, folders=("3KV", "3PL"), chd=True):
             Cc = C if C is not None else b"\0" * 16
             # reseal if the spare bytes are still free, or if the image was clean (sealed) as it
             # came; an image with bad blocks *and* used spare bytes is left as it is
-            sealed = not checksum.verify(G, Cc, bytes(G[0xFE0000:0xFE2000]))
+            sealed = not checksum.verify(G, Cc, bytes(G[0xFE0000:0xFE2000]), zero_is_no_card=True)
             done = retarget(G, paths[0], paths[1][len("/cdrom"):] if paths[1] else None)
             if comp_free(G) or sealed:
                 bad = reseal(G, Cc, force=True)[1]

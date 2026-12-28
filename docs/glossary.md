@@ -107,7 +107,7 @@ mix menu. Our discs use it with our own menu. [installer.md](installer.md#the-in
 **khash.** The flash file-name hash (CRC-style, polynomial 0x04C11DB7, low 6 bits of each
 character) used as the file table's key.
 
-**Konami LZ.** The compression many flash files use (flags low byte 1). `tools/lib/konami_lz.py`.
+**Konami LZ.** The compression many flash files use (flags low byte 1). `lib/k573tools/k573/konami_lz.py`.
 
 **Korea 2, Ver.KOREA2, k2.** 3rdMIX Ver.KOREA2, a single-disc release with 81 songs, S.S.R., VIVID,
 and a boot shell that checks neither the cassette nor the checksum. One of the two games we build.
@@ -120,7 +120,7 @@ merge moves the audio table, its state array and the song database buffer there.
 pair that points into it (`tools/lib/reloc.py`).
 
 **MDEC.** The PlayStation's video decoder; the graphical menu's background video is stored as MDEC
-data (`tools/disc/mdecvid.py`).
+data (`lib/k573tools/k573/mdecvid.py`).
 
 **mdb, music database.** `data/mdb/aa_mdb.bin` (Korea 2) or `ja_mdb.bin` (PLUS): one 56-byte record
 per song (code, number, audio numbers, mode flags, ratings, sort slot, title).
