@@ -1,5 +1,9 @@
 # All songs: Korea 2 and 3rdMIX PLUS with every 3rdMIX-era song
 
+> **2026-12-28: Dancing Stage EuroMIX added.** Both games now have 106 songs. The rest of this page
+> describes the first merge (98 songs, 2026-12-26) and its counts; what changed since is in
+> [EuroMIX songs](#euromix-songs-2026-12-28). Current addresses: [address-reference.md](address-reference.md).
+
 Built and tested in MAME (2026-12-26). The five discs hold 98 distinct songs ([versions.md](versions.md)).
 Every address below, in one table per game: [address-reference.md](address-reference.md#merge-korea-2).
 The formats (records, audio table, flash table): [architecture.md](architecture.md#data-formats).
@@ -188,6 +192,43 @@ Not checked:
 
 Testing note: give `flashnv.py` the disc's IN/xxG, not `Source/out/<game>/GAME.DAT`. The image in
 Source/out still says /DA2/; makedisc renames that to 3KW/3PM only when it writes the disc.
+
+## EuroMIX songs (2026-12-28)
+
+Dancing Stage EuroMIX has 36 numbered records: 26 songs both games already had after the first merge,
+two nonstop courses (`nons`, `kicc`: not songs, left out) and 8 songs of its own, added to both games:
+
+| code | title | number on Korea 2 | number on PLUS |
+|---|---|---|---|
+| sogo | So Good | 102 | 104 |
+| word | Word Up | 103 | 105 |
+| more | MORE THAN THIS'99 | 104 | 106 |
+| vide | Video Killed The Radio Star | 105 | 107 |
+| magi | Magic Alec Presents Resonance | 106 | 35 |
+| much | (Mucho Mambo)Sway | 107 | 36 |
+| rush | Rushing | 73 | 49 |
+| iwil | I Will Survive | 75 | 53 |
+
+They are 3rdMIX + S.S.R. songs on Korea 2 (flags 0x6) and in the PLUS set on PLUS (0x4). What else changed:
+
+* **Charts.** EuroMIX's "newer" chart file is the old one plus a beginner chart. The merge drops that
+  chart ([architecture.md](architecture.md#charts-cms)); BASIC, ANOTHER and MANIAC are unchanged.
+* **The ring's mini jackets.** The first merge never touched the shared jacket sheets, so its added songs
+  showed noise or a yellow "sorry" disc on the ring. Every added song now brings its own disc, and
+  Korea 2 loads a sixth sheet. The sheets stop at song number 107, so the last few songs use numbers the
+  builds left free. Nothing in either program names those numbers (checked: the by-number lookups'
+  constants and the data tables).
+* **Badges.** EuroMIX marks four licensed songs with group 255, "Konami original" here. They get 253 (no
+  badge) on PLUS and 0 on Korea 2.
+* **RAM.** The music database no longer fits in low RAM. It moved to 0x803b8000, after the file table copy.
+* **Limits left.** Both programs loop over song numbers 0-119, but the jacket sheets are nearly full: one
+  number is free on each game (76 on Korea 2, 86 on PLUS).
+
+Verified in MAME on fresh installs of both omni entries, or on the same images written over an earlier
+install: all 8 songs start on both games; I Will Survive played to the end by a script (175/175 on
+Korea 2's S.S.R. chart, cleared on PLUS's BASIC) through the results screen to stage 2; XANADU, SHOCK and
+the 2ndMIX wheels still work; RAM dumps during play show 115 records and nothing written around them.
+Not checked: the other seven songs to their end, DOUBLE charts, a real cabinet.
 
 ## DDR USA (on hold)
 

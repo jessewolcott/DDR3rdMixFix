@@ -16,9 +16,10 @@ behind button codes. So:
 4. **The AMD remixes are always there.** gentle stress, Jam Jam Reggae, GRADIUSIC CYBER and
    LUV TO ME (AMD mixes) only appeared if you picked exactly the right pair of characters. Now
    **all four are on the wheel**, whoever you pick.
-5. **Every song, on one game.** Korea2 and PLUS each now have **all 98 songs** from the five 3rd-era
-   discs. That's 17 more for Korea2 and 10 more for PLUS.
-6. **60 seconds on the song wheel.** Stock, Select Music gave you 15 seconds. With 98 songs on the
+5. **Every song, on one game.** Korea2 and PLUS each now have **all 106 songs**: the 98 from the five
+   3rd-era discs, plus the 8 that were only on Dancing Stage EuroMIX. That's 25 more for Korea2 and
+   18 more for PLUS.
+6. **60 seconds on the song wheel.** Stock, Select Music gave you 15 seconds. With 106 songs on the
    wheel, that's not enough to find anything. Now it's **60 seconds**, on both games. The little pauses the game already gave you
    (2 s for each new song you stop on, 3 s of scrolling) are still there.
 
@@ -39,9 +40,9 @@ All built from **your own** discs with the SuperDisc installer, and all fit a CD
 
 | Disc | What it installs | Size |
 |---|---|---|
-| `DDR3rdKorea2Fix` | 3rdMIX Ver.KOREA2: all 98 songs, all four fixes and the 60 s song wheel | 211.5 MB |
-| `DDR3rdPlusFix` | 3rdMIX PLUS: all 98 songs, the play-style menu, the AMD remixes and the 60 s song wheel | 211.5 MB |
-| `DDR3rdMixOmni` | Both. Pick one from the installer menu | 359.9 MB |
+| `DDR3rdKorea2Fix` | 3rdMIX Ver.KOREA2: all 106 songs, all four fixes and the 60 s song wheel | 226.1 MB |
+| `DDR3rdPlusFix` | 3rdMIX PLUS: all 106 songs, the play-style menu, the AMD remixes and the 60 s song wheel | 226.1 MB |
+| `DDR3rdMixOmni` | Both. Pick one from the installer menu | 374.5 MB |
 
 Install it like any 573 mix and leave the disc in: the game reads its songs from it.
 
@@ -69,7 +70,7 @@ pip install capstone pillow numpy
 
 # 1. Put your discs in Source/ (exact names: docs/getting-started.md):
 #    3rdMIX, Ver.KOREA2 and 3rdMIX PLUS ISOs (Ver.KOREA and USA too, for the song matrix),
-#    your SuperDisc DVD's PSX.EXE in Source/superdisc/, and its IN/3PG + IN/3PC as
+#    your Dancing Stage EuroMIX ISO, your SuperDisc DVD's PSX.EXE in Source/superdisc/, and its IN/3PG + IN/3PC as
 #    Source/work/3rdplus_G.bin + 3rdplus_C.bin
 
 # 2. Merge every song into each game, with the fixes
@@ -110,14 +111,15 @@ only gentle stress.*
 | Korea2 | LOVE, stomp to my beat, TUBTHUMPING (in 2ndMIX mode, as on 3rdMIX) | 3rdMIX |
 | Korea2 | AFTER THE GAME OF LOVE, BUMBLE BEE, CUTIE CHASER, GIMME GIMME GIMME, HERO (KCP DISCOTIQUE MIX), TRIP MACHINE (luv mix), DROP THE BOMB, think ya better D, LOVE THIS FEELIN', La Senorita Virtual | 3rdMIX PLUS |
 | PLUS | GAGAAI, ROSE, HOGISIM, SHOCK, STARIAN, GYOUNG GO, BEAUTIFUL 21C, GIMME GIMME, MASK TIME | Ver.KOREA2 |
+| Both | So Good, Word Up, MORE THAN THIS '99, Video Killed The Radio Star, Magic Alec Presents Resonance, (Mucho Mambo) Sway, Rushing, I Will Survive | Dancing Stage EuroMIX |
 | PLUS | STRICTLY BUSINESS (PLUS dropped it; it's back, in 2ndMIX mode) | 3rdMIX |
 
-Making room took more than copying files. Each game's audio table grew to 204 entries and moved to
+Making room took more than copying files. Each game's audio table grew to 220 entries and moved to
 free memory, along with the song database and the per-song state. The flash file-table copy got
 bigger, and the new audio goes in a second CD folder. [docs/merge-plan.md](docs/merge-plan.md) has
 every address and why.
 
-One catch: **the added songs don't save scores.** They sit past the game's 80-song score table. They
+One catch: **most of the added songs don't save scores.** They sit past the game's 80-song score table. They
 play fine, the same way Korea2's own Korean songs already worked.
 
 ## How I know it works
@@ -142,6 +144,11 @@ All in MAME, on the System 573 machine from my DDRShine project:
     four AMD remixes are on the wheel.
   - Omni's PLUS entry shows 60 too.
   - The screens before Select Music still give you their own 15 s.
+
+- **The EuroMIX songs**, on fresh installs of both omni entries:
+  - all 8 are on both wheels and start playing with their own art, notes and audio file;
+  - I Will Survive was played start to finish by a script stepping the real chart: a 175/175 full
+    combo on Korea2, cleared on PLUS, then the results screen and stage 2.
 
 **Not tested yet:**
 - every added song (a sample was played);
@@ -217,7 +224,7 @@ The short answers. [docs/faq.md](docs/faq.md) has the long ones, and more.
 - **Can I download the discs?** No. Build them from your own discs.
 - **Why no DDR USA?** Its boot needs DDR USA's own security cassette, and I'm not patching that.
   It's on hold.
-- **Why don't the added songs save scores?** Their song numbers sit past the game's 80-slot score
+- **Why don't the added songs save scores?** Most of their song numbers sit past the game's 80-slot score
   table. The game checks before it saves, so they play fine and just don't record a score.
 - **How do I change the timer?** Change `TIMER_SECONDS` in `tools/fix3.py` (1-99), then rerun the
   two merges and the disc build. [Details](docs/faq.md#how-do-i-change-the-song-wheel-timer).

@@ -1,36 +1,39 @@
 """Add the songs a 3rd-era game is missing, from the other 3rd-era discs (see docs/merge-plan.md).
 
-    python tools/merge3.py k2   [--out Source/out/k2]        # Korea 2 + 17 songs, then ssr style vivid hidden timer
-    python tools/merge3.py plus [--out Source/out/plus_dvd]  # SuperDisc DVD's PLUS image + 10 songs, then style hidden timer
+    python tools/merge3.py k2   [--out Source/out/k2]        # Korea 2 + 25 songs, then ssr style vivid hidden timer
+    python tools/merge3.py plus [--out Source/out/plus_dvd]  # SuperDisc DVD's PLUS image + 18 songs, then style hidden timer
     python tools/merge3.py k2 --dry-run                      # print the plan only, write nothing
     python tools/merge3.py k2 --no-fixes                     # the merge alone (checksum still resealed)
 
-Inputs (all under Source/, git-ignored): the five stand-alone discs named in tools/versions.py
+Inputs (all under Source/, git-ignored): the stand-alone discs named in tools/versions.py
 (donors, and the Korea 2 target), and for `plus` the SuperDisc DVD's PLUS images
 Source/work/3rdplus_G.bin + 3rdplus_C.bin (versions.dvd_plus_game() reads IN/3PG off the DVD
 image when the .bin isn't there; the card image must be there). Each target takes a few
 seconds.
 
 For every added song it copies, from a donor game:
-  * the six flash files data/mdb/<code>/<code>{.cms,.lmp,.per,_cd.cmt,_ta.cmt,_bk.cmt}, raw;
+  * the six flash files data/mdb/<code>/<code>{.cms,.lmp,.per,_cd.cmt,_ta.cmt,_bk.cmt}, raw
+    (a EuroMIX .cms loses its beginner chart, which these games don't know: lib/cmschart.py);
   * its 56-byte music-database record, renumbered (song number, audio numbers, sort slot) and
     given the target's mode flags (mode_flags());
+  * its mini jacket on the Select Music ring, from the donor's disc sheets (lib/ringcd.py);
   * its two CD audio files (full song, preview) with their decryption keys (the keys go into the
     target's audio table; the files are copied byte for byte).
 
 Program changes (all found by pattern, none hard-coded; every word is logged in merge.txt):
-  * the audio table {path, key, key2} grows from its stock count (Korea 2 170, PLUS 184) to 204.
+  * the audio table {path, key, key2} grows from its stock count (Korea 2 170, PLUS 184) to 220.
     The whole table, followed by the new "/DA2/Dnnnn.DAT" path strings, is copied into unused
     low RAM at 0x8000ac00 by an entry stub appended to the program (add_entry_stub); the stock
     path strings stay where they are and the stock entries keep pointing at them. The count
     limits in the audio code (slti/sltiu count, count + 1) are raised.
   * the per-audio-file state array (16 bytes per entry, in BSS) grows with the table, so it
     moves to low RAM after the table and strings (Korea 2 0x8000b800, PLUS 0x8000b700).
-  * the music database buffer (Korea 2 0x1500 bytes = 96 records, PLUS 0x1c00) moves to low RAM
-    after that (Korea 2 0x8000c500, PLUS 0x8000c400; 0x1800 bytes = 109 records), and the
-    record-count loop limit becomes 0x6c.
+  * the music database buffer (Korea 2 0x1500 bytes = 96 records, PLUS 0x1c00) moves to
+    0x803b8000, after the file table copy (0x1a00 bytes = 118 records; with the EuroMIX songs it
+    no longer fits in low RAM), and the record-count loop limit becomes 0x75.
   * the boot-time RAM copy of the flash file table (8 sectors, 0x400 entries) moves to
-    0x803b0000 and reads 16 sectors / 0x800 entries, since the merged images hold 1030 / 1027 files.
+    0x803b0000 and reads 16 sectors / 0x800 entries, since the merged images hold 1079 / 1075 files.
+  * Korea 2 loads a sixth disc sheet, as PLUS does (two loop limits; lib/ringcd.py).
   * every lui/addiu (or lui/load/store) pair pointing into a moved block is repointed
     (tools/lib/reloc.py).
 Then the fixes (tools/fix3.py) are applied and the flash checksum resealed.
@@ -53,10 +56,13 @@ sys.path.insert(0, os.path.join(HERE, "lib"))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "lib", "k573tools", "k573"))   # the shared library
 
 import audiotab  # noqa: E402
+import cmschart  # noqa: E402
 import ddrfs  # noqa: E402
 import fix3  # noqa: E402
+import konami_lz  # noqa: E402
 import mips  # noqa: E402
 import reloc  # noqa: E402
+import ringcd  # noqa: E402
 import versions  # noqa: E402
 from flashw import FlashWriter  # noqa: E402
 from iso9660 import Iso  # noqa: E402
@@ -66,20 +72,22 @@ EXTRA_DIR = "DA2"         # CD folder of the added songs' audio (makedisc rename
 SUFFIXES = (".cms", ".lmp", ".per", "_cd.cmt", "_ta.cmt", "_bk.cmt")
 # Unused low RAM (below the program's 0x80010000 load address) for the moved tables. It stays
 # zero in every RAM dump of Korea 2 and PLUS sessions (docs/merge-plan.md). low_ram_layout()
-# asserts that the table, strings, state array and mdb buffer fit inside it.
+# asserts that the table, strings and state array fit inside it.
 LOW_RAM = (0x8000AC00, 0x8000E000)
 
 # songs each target lacks, and where they come from. 3rd Asia (the "3rd" version) is the closest
 # relative of Korea 2 for the 3rdMIX songs; PLUS is the only source of its own songs.
+# Dancing Stage EuroMIX's own eight songs go to both games.
+EURO = [(c, "euro") for c in ("sogo", "word", "more", "vide", "magi", "much", "rush", "iwil")]
 PLAN = {
     "k2": [("cans", "3rd"), ("etup", "3rd"), ("love", "3rd"), ("stom", "3rd"), ("tubt", "3rd"),
            ("upan", "3rd"), ("xana", "3rd"),
            ("afte", "plus"), ("bumb", "plus"), ("cuti", "plus"), ("gimm", "plus"), ("kher", "plus"),
-           ("luvm", "plus"), ("theb", "plus"), ("thin", "plus"), ("this", "plus"), ("virt", "plus")],
+           ("luvm", "plus"), ("theb", "plus"), ("thin", "plus"), ("this", "plus"), ("virt", "plus")] + EURO,
     # PLUS lacks Korea 2's nine Korean songs, and its STRICTLY BUSINESS record is a "* sorry *"
     # placeholder (the song was pulled from PLUS); the 3rdMIX Asia song replaces it
     "plus": [("kor2", "k2"), ("kor5", "k2"), ("kor6", "k2"), ("kor7", "k2"), ("kor8", "k2"),
-             ("kor9", "k2"), ("kora", "k2"), ("korc", "k2"), ("kord", "k2"), ("stri", "3rd")],
+             ("kor9", "k2"), ("kora", "k2"), ("korc", "k2"), ("kord", "k2"), ("stri", "3rd")] + EURO,
 }
 REPLACE = {"plus": {"stri"}}       # records that exist but are placeholders: replaced in place
 # (PLAN lists every song a target lacks; build() skips any the target already has, except these)
@@ -117,6 +125,14 @@ class Target:
             if self.fs.entry(f"data/mdb/{n}.bin"):
                 return f"data/mdb/{n}.bin"
 
+    def read(self, name):
+        """A flash file's contents, decompressed; None if there is no such file."""
+        e = self.fs.entry(name)
+        if e is None:
+            return None
+        d = self.fs.raw(name)
+        return konami_lz.decompress(d) if e[2] & 0xFF == 1 else d
+
     def records(self):
         """The music database as a list of 56-byte records, up to the first record whose first
         byte is 0 (the terminator). Decompresses the file if its flags say Konami LZ."""
@@ -138,12 +154,13 @@ class Donor:
 
     @classmethod
     def get(cls, vid):
-        """versions.Version(vid) with two extras: .audio (its audiotab.AudioTable) and .recs
-        ({song code: 56-byte record})."""
+        """versions.Version(vid) with three extras: .audio (its audiotab.AudioTable), .recs
+        ({song code: 56-byte record}) and .discs (its ringcd.Sheets)."""
         if vid not in cls._cache:
             v = versions.Version(vid)
             v.audio = audiotab.find(v.exe)
             v.recs = {versions.rec_fields(r)["code"]: r for r in v.records()}
+            v.discs = ringcd.Sheets(v.read)
             cls._cache[vid] = v
         return cls._cache[vid]
 
@@ -164,10 +181,24 @@ def mode_flags(target, donor_flags, code):
         return 0x6                     # 3rdMIX mode and S.S.R., like Korea 2's 3rdMIX songs
     if target == "plus":
         # PLUS bits: 1 = 2ndMIX mode, 2 = 3rdMIX mode, 4 = the PLUS set (its default list, with
-        # PLUS's own Korean songs). Korea 2's Korean songs join that set; STRICTLY BUSINESS is a
+        # PLUS's own Korean songs). Korea 2's Korean songs and the EuroMIX songs join that set; STRICTLY BUSINESS is a
         # 2ndMIX song, as on 3rdMIX Asia.
         return 0x1 if code == "stri" else 0x4
     raise ValueError(target)
+
+
+def group(target, code, dvid, g):
+    """The group byte (+7) an added song gets on the target; g: the donor record's.
+
+    255 means "Konami original": PLUS shows that badge on the wheel and both games play that
+    announcer line. EuroMIX uses it for licensed songs without a compilation badge, so those get
+    PLUS's no-badge group (253) or, on Korea 2, the group of its own Korean songs (0; Korea 2 has no
+    badges, and 253 changes a label there)."""
+    if target == "plus" and code.startswith("kor"):
+        return 251                     # PLUS's group for its own Korean songs (Korea 2 uses 0)
+    if dvid == "euro" and g == 255:
+        return 253 if target == "plus" else 0
+    return g
 
 
 def build(target, out, dry=False):
@@ -188,9 +219,14 @@ def build(target, out, dry=False):
     recs = tv.records()
     have = {versions.rec_fields(r)["code"] for r in recs}
     used_nums = {r[6] for r in recs}
-    # new song numbers go above the highest in use: numbers left free in the middle may still be
-    # named by tables in the program (courses, demo) for songs the build dropped
-    free_nums = list(range(max(n for n in used_nums if n < 0x80) + 1, 0x80))
+    # New song numbers go above the highest in use, up to the last one with a disc on the ring
+    # (107; the programs' own song loops stop at 0x77). The last few songs take numbers the build
+    # left free in the middle, whose discs are "sorry" placeholders.
+    top = max(n for n in used_nums if n < 0x80)
+    free_nums = list(range(top + 1, ringcd.MAX_SONG + 1)) + [n for n in range(1, top) if n not in used_nums]
+    discs = ringcd.Sheets(tv.read)
+    old_sheets = len(discs.data)
+    discs.grow(ringcd.MAX_SHEETS)
     songs = [(c, d) for c, d in PLAN[target] if c not in have or c in REPLACE.get(target, ())]
     log.append(f"target {target}: {len(recs)} records, audio table {at.count} entries at {at.base:08x}, "
                f"strings {at.str_lo:08x}-{at.str_hi:08x}; adding {len(songs)} songs")
@@ -206,6 +242,7 @@ def build(target, out, dry=False):
         d = Donor.get(dvid)
         r = bytearray(d.recs[code])
         f = versions.rec_fields(r)
+        disc = d.discs.cell(r[6])
         full_src, prev_src = r[10], r[11]
         replace = code in have
         if replace:                    # keep the placeholder's number, group and slot
@@ -216,6 +253,7 @@ def build(target, out, dry=False):
         else:
             num = free_nums.pop(0)
         r[6] = r[9] = num
+        discs.set_cell(num, disc)
         r[10], r[11] = nxt, nxt + 1
         flags = mode_flags(target, r[12], code)
         r[12] = flags
@@ -224,8 +262,8 @@ def build(target, out, dry=False):
             r[20] = slot6
             slot6 += 1
         r[21] = 0                      # +21 is a per-build marker for the Korean songs; not carried
-        if target == "plus" and code.startswith("kor"):
-            r[7] = 251                 # PLUS's group for its own Korean songs (Korea 2 uses 0)
+        if not replace:
+            r[7] = group(target, code, dvid, r[7])
         if replace:
             recs[i_old] = bytes(r)
         else:
@@ -242,7 +280,12 @@ def build(target, out, dry=False):
             e = d.fs.entry(name)
             assert e is not None, f"{dvid} has no {name}"
             sec, dev, fl, size = e
-            files.append((name, d.fs.raw(name), fl))
+            data = d.fs.raw(name)
+            if s == ".cms" and dvid == "euro":     # drop the beginner chart
+                old = cmschart.strip_beginner(konami_lz.decompress(data) if fl & 0xFF == 1 else data)
+                data = konami_lz.compress(old)
+                assert konami_lz.decompress(data) == old and fl & 0xFF == 1, name
+            files.append((name, data, fl))
         if not dry:
             for name, data, fl in files:
                 fs.put(name, bytes(data), fl)
@@ -253,7 +296,7 @@ def build(target, out, dry=False):
     log.append(f"audio entries {at.count} -> {total}; records {len(recs)} -> {len(recs) + len(new_recs)}")
 
     # ---- program: audio table, strings, state array, mdb buffer ----
-    # Everything that has to grow moves to LOW_RAM. The code that uses the audio table sits in one
+    # The audio tables move to LOW_RAM, the mdb buffer to MDB_RAM. The code that uses the audio table sits in one
     # area of the program (Korea 2 0x800911c0-0x80092018), so the limit and state-array searches
     # look only from 0x600 bytes before the first table reference to 0x800 after the last.
     p = mips.Prog(bytes(exe))
@@ -303,6 +346,8 @@ def build(target, out, dry=False):
     # the flash file table is copied to RAM at boot: 8 sectors, at most 0x400 entries (k2 at
     # 0x800ff890). With more files it moves to FILE_TABLE_RAM and reads 16 sectors / 0x800 entries.
     plog += patch_file_table(exe, p)
+    if len(discs.data) != old_sheets:
+        ringcd.raise_sheet_count(exe, p, discs.name, old_sheets, len(discs.data), plog)
     exe, slog = add_entry_stub(exe, bytes(blob), lay["table"])
     log += plog + slog
     # program back into flash (raw; it grew, so it may move to a free run)
@@ -311,6 +356,11 @@ def build(target, out, dry=False):
     mdb = b"".join(recs) + b"".join(new_recs)
     mdb += b"\0" * REC
     fs.put(tv.mdb_name(), mdb, 0)
+    for name, data in discs.changed.items():
+        z = konami_lz.compress(bytes(data))
+        assert konami_lz.decompress(z) == data, name
+        fs.put(name, z, 1)
+    log.append("disc sheets written: " + ", ".join(sorted(discs.changed)))
     fs.write_table()
     log.append(f"flash: {len(fs.table)} files, {fs.free_sectors() * 0x800 / 1e6:.2f} MB free below the checksum")
 
@@ -337,14 +387,14 @@ def build(target, out, dry=False):
 
 
 def low_ram_layout(total, new_paths, nrec):
-    """Places, in the unused low RAM below the program: audio table, new path strings, state
-    array (16 B per audio file), music database buffer.
+    """Places the blocks that grow: audio table, new path strings and state array (16 B per audio
+    file) in the unused low RAM below the program, the music database buffer at MDB_RAM.
 
-    total: audio entries after the merge (204); new_paths: added entries (34 on Korea 2, 20 on
+    total: audio entries after the merge (220); new_paths: added entries (50 on Korea 2, 36 on
     PLUS); nrec: records + 1 for the terminator. Returns {'table', 'strings', 'state', 'mdb',
-    'mdb_size', 'end'}; the state array and mdb buffer start on 0x100 boundaries. Korea 2:
-    table 0x8000ac00, strings 0x8000b590, state 0x8000b800, mdb 0x8000c500 (0x1800 B).
-    Asserts that the layout ends inside LOW_RAM."""
+    'mdb_size', 'end'}; the state array starts on a 0x100 boundary. Korea 2:
+    table 0x8000ac00, strings 0x8000b650, state 0x8000ba00, mdb 0x803b8000 (0x1a00 B).
+    Asserts that both parts end inside their free areas."""
     a = LOW_RAM[0]
     lay = {"table": a}
     a += 12 * total
@@ -353,10 +403,9 @@ def low_ram_layout(total, new_paths, nrec):
     a = (a + 0xFF) & ~0xFF
     lay["state"] = a
     a += 16 * total
-    a = (a + 0xFF) & ~0xFF
-    lay["mdb"] = a
+    lay["mdb"] = MDB_RAM
     lay["mdb_size"] = (nrec * REC + 0xFF) & ~0xFF
-    a += lay["mdb_size"]
+    assert MDB_RAM + lay["mdb_size"] <= FREE_HIGH_END
     assert a <= LOW_RAM[1], f"low RAM layout ends at {a:08x}, past {LOW_RAM[1]:08x}"
     lay["end"] = a
     return lay
@@ -447,6 +496,8 @@ def find_state_array(p, tab_refs, count):
 
 FILE_TABLE_RAM = 0x803B0000   # 0x803a0000-0x803e0000 stays zero in every RAM dump (merge-plan.md);
                               # 0x800 entries x 16 B = 0x8000 B, so the copy ends at 0x803b8000
+MDB_RAM = FILE_TABLE_RAM + 0x800 * 16          # 0x803b8000: the music database buffer, right after it
+FREE_HIGH_END = 0x803E0000
 
 
 def patch_file_table(exe, p):

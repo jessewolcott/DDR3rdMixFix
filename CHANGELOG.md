@@ -1,7 +1,18 @@
 # Changelog
 
-All dates 2026-12-26 (the project was built in one day). Newest first. Commit hashes are this
+Dates are 2026-12-26 (the first release was built in one day) unless given. Newest first. Commit hashes are this
 repo's.
+
+## 2026-12-28: Dancing Stage EuroMIX songs, ring jackets
+
+- `tools/merge3.py`: the 8 songs only EuroMIX has go to both Korea2 and PLUS (106 songs each).
+- Fixed: the songs added by the first merge showed noise or "sorry" discs on the Select Music ring. Every
+  added song now has its mini jacket (`tools/lib/ringcd.py`), and Korea2 loads a sixth jacket sheet.
+- `tools/lib/cmschart.py`: chart files, and dropping EuroMIX's beginner chart.
+- The music database buffer moved to 0x803b8000; song numbers stay at 107 or below.
+- `tools/versions.py`, `tools/songmatrix.py`: EuroMIX is version `euro` (a song donor only).
+- Disc sizes: 226.1 MB, 226.1 MB, 374.5 MB.
+- Details and tests: [docs/merge-plan.md](docs/merge-plan.md#euromix-songs-2026-12-28).
 
 ## Unreleased: documentation pass
 

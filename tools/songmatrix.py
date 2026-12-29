@@ -1,4 +1,4 @@
-"""Song matrix across the five 3rdMIX-era discs, from each game's music database.
+"""Song matrix across the five 3rdMIX-era discs and Dancing Stage EuroMIX, from each game's music database.
 
     python tools/songmatrix.py            # CSV -> Source/out/songmatrix.csv, summary on stdout
     python tools/songmatrix.py --md       # Markdown table on stdout (for docs/versions.md)
@@ -12,9 +12,9 @@ Ratings are single basic/another/maniac (SB/SA/SM).
 
 The CSV has, per version, three columns: the cell, the single ratings ("SB/SA/SM") and the raw
 flag word (hex). Rows run in order of the first version that has the song (3rd, k1, k2, plus,
-usa). The Markdown table in docs/versions.md was made with --md, then the system records
+usa, euro). The Markdown table in docs/versions.md was made with --md, then the system records
 (instruction, title movie, name entry and so on) were taken out by hand.
-Reads all five discs through tools/versions.py.
+Reads all six discs through tools/versions.py.
 """
 import csv
 import os
@@ -25,7 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import versions  # noqa: E402
 
-ORDER = ("3rd", "k1", "k2", "plus", "usa")
+ORDER = ("3rd", "k1", "k2", "plus", "usa", "euro")
 
 
 def cell(word):
@@ -41,7 +41,7 @@ def cell(word):
 
 
 def collect():
-    """{song code: row} over the five versions; a row has code, title, first (the first version
+    """{song code: row} over the six versions; a row has code, title, first (the first version
     that has it) and, per version present, <vid> (cell), <vid>_r (ratings), <vid>_word (hex)."""
     rows = {}
     for vid in ORDER:

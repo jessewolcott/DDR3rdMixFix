@@ -59,12 +59,13 @@ Ver.KOREA ([address-reference.md](address-reference.md)).
 
 ## Why don't the added songs save scores?
 
-The game keeps scores in a table indexed by song number, with 80 slots on Korea2. The added songs
-get numbers above the stock ones (85-101 on Korea2, 95-103 on PLUS), past the end of that table.
+The game keeps scores in a table indexed by song number, with 80 slots on Korea2. Most
+added songs get numbers above the stock ones (85-107 on Korea2, 95-107 on PLUS), past the end of that table.
 The game checks the number before it saves, so these songs play normally and just don't record a
-score, the same way Korea2's own Korean songs already worked. Giving them low numbers isn't safe:
-gaps in the middle may still be named by tables in the program (courses, demo), so the merge leaves
-them alone. ([merge-plan.md](merge-plan.md#where-each-added-song-came-from))
+score, the same way Korea2's own Korean songs already worked. A few
+EuroMIX songs use numbers the build left free in the middle (73 and 75 on Korea2; 35, 36, 49 and 53
+on PLUS), because the ring's mini jackets stop at 107; nothing in either program names those numbers.
+Whether those few keep their scores after a power cycle wasn't tested. ([merge-plan.md](merge-plan.md#where-each-added-song-came-from))
 
 ## Why does PLUS get fewer fixes?
 
@@ -131,7 +132,7 @@ while you play ("NOW LOADING..."), the same as the stock games.
 | PLUS's look and modes | `DDR3rdPlusFix` |
 | Both, switchable | `DDR3rdMixOmni` |
 
-All three fit a 74-minute CD-R (211.5 MB, 211.5 MB, 359.9 MB). Either game's single disc or the
+All three fit a 74-minute CD-R (226.1 MB, 226.1 MB, 374.5 MB). Either game's single disc or the
 omni disc works as its song disc, since each game reads only its own folders.
 
 ## Can I switch games on the omni disc?
@@ -142,7 +143,7 @@ Only one game is installed at a time.
 ## Why are the added songs in a second folder?
 
 Korea2 reads at most 4 sectors of a CD folder, about 180 files. Its stock folder has 170; with all
-204 files in one folder, the last ones couldn't be found ("CDROM FILE NOT FOUND -1M"). So each
+220 files in one folder, the last ones couldn't be found ("CDROM FILE NOT FOUND -1M"). So each
 game's added audio goes in its own second folder (`3KW` for Korea2, `3PM` for PLUS).
 ([architecture.md](architecture.md#cd-folders))
 

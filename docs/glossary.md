@@ -27,7 +27,7 @@ and Jam Jam Reggae (AMD SWING MIX): stock, each appears only for one character p
 fix removes that check. [fix-hidden-remixes.md](fix-hidden-remixes.md)
 
 **Audio table.** The program's table of 12-byte entries {path, key, key2}, one per CD audio file,
-indexed by the audio numbers in the song records. Grown from 170 (Korea 2) / 184 (PLUS) to 204 by
+indexed by the audio numbers in the song records. Grown from 170 (Korea 2) / 184 (PLUS) to 220 by
 the merge. [architecture.md](architecture.md#the-audio-table)
 
 **BOOT CHECK.** The boot screen where the game checks its hardware and flash. "BOOT CHECK passes"

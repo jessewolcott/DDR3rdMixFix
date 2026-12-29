@@ -69,7 +69,7 @@ and PLUS both have card images, so their discs don't need it.
 ### "FLASH ROM FILE ACCESS ERROR -1N" (at boot)
 
 **Cause:** the game copies only 0x400 entries (8 sectors) of the flash file table into RAM at
-boot. A file past that can't be found. The merged images hold 1030 (Korea 2) and 1027 (PLUS) files.
+boot. A file past that can't be found. The merged images hold 1079 (Korea 2) and 1075 (PLUS) files.
 
 **Fix:** `merge3.py` patches the loader to copy 16 sectors / 0x800 entries into 0x803b0000
 (`patch_file_table`). You'd see this only with a merged image built without that step.
@@ -80,7 +80,7 @@ boot. A file past that can't be found. The merged images hold 1030 (Korea 2) and
 Three causes were seen:
 
 1. **A CD folder too big for the directory reader.** Korea 2 reads at most 4 sectors of a folder
-   (about 180 files). With all 204 audio files in one folder, the files in the 5th sector raised
+   (about 180 files). With all 220 audio files in one folder, the files in the 5th sector raised
    this error. **Fix:** the merge puts the added songs' audio in a second folder (`DA2/`, renamed to
    `3KW`/`3PM` on the disc). Don't add files to `3KV/` with `makedisc.py --cd-add`.
    ([merge-plan.md](merge-plan.md#what-the-merge-changes), step 6)
@@ -117,9 +117,9 @@ the attract loop each had another one.
 
 **Fix:** the `ssr` fix now patches all six ([fix-ssr-default.md](fix-ssr-default.md)).
 
-### The added songs don't save scores
+### Most of the added songs don't save scores
 
-Expected. They have song numbers past the 80-slot score table, and the game's bounds check skips
+Expected. Most of them have song numbers past the 80-slot score table, and the game's bounds check skips
 the save. They play normally. See the [FAQ](faq.md#why-dont-the-added-songs-save-scores).
 
 ### The wheel times out at about 62 s, not 60
@@ -159,7 +159,7 @@ Python older than 3.10 (`tools/lib/retarget.py` uses `str | None`). Use Python 3
 
 A disc isn't at the path `tools/versions.py` expects. Check the names in
 [getting-started.md](getting-started.md#the-source-folder), including the space in
-`DanceDanceRevolution 3rdMIX VerKorea2`. `versions.py` and `fix3.py list` open all five discs;
+`DanceDanceRevolution 3rdMIX VerKorea2`. `versions.py` and `fix3.py list` open all six discs;
 `merge3.py` needs 3rdMIX (Asia), Ver.KOREA2 and PLUS.
 
 ### `plus: needs the SuperDisc DVD's PLUS image (Source/work/3rdplus_G.bin)`
@@ -200,7 +200,7 @@ written for (DDR USA, whose engine differs: [boot-usa.md](boot-usa.md)).
 ### `AssertionError: low RAM layout ends at ..., past 8000e000`
 
 Too many audio entries or records for the low-RAM area. Only possible if `PLAN` grows well beyond
-the current 204 entries / 107 records.
+the current 220 entries / 115 records.
 
 ### `no free run of N sectors left in the onboard image`
 

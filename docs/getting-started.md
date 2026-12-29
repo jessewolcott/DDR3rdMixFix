@@ -17,7 +17,7 @@ Contents:
 
 | What | Why | Notes |
 |---|---|---|
-| Your own 3rdMIX-era discs (as `.ISO` images) | Songs, flash images and CD audio | 3rdMIX (Asia), Ver.KOREA2 and 3rdMIX PLUS are needed for the build. Ver.KOREA and DDR USA are only read by `tools/fix3.py list` and `tools/songmatrix.py` |
+| Your own 3rdMIX-era discs (as `.ISO` images) | Songs, flash images and CD audio | 3rdMIX (Asia), Ver.KOREA2, 3rdMIX PLUS and Dancing Stage EuroMIX are needed for the build. Ver.KOREA and DDR USA are only read by `tools/fix3.py list` and `tools/songmatrix.py` |
 | Your own DDR SuperDisc DVD | Its installer program (`PSX.EXE`) and its PLUS flash images (`IN/3PG`, `IN/3PC`) | The discs are built around the SuperDisc installer. PLUS is built from the DVD's PLUS image because the stand-alone PLUS image needs its own security cassette |
 | Python 3.10 or newer | Every tool | 3.10 because of `str \| None` annotations. Built and tested with 3.10.11 on Windows |
 | `capstone` | `tools/lib/mips.py`, imported by `fix3.py` and `merge3.py` | `pip install capstone` |
@@ -55,6 +55,7 @@ Source/
   DanceDanceRevolution_USA/
     DDR_USA_IN.ISO                 DDR USA install disc                                  list/matrix only
     DDR_USA_GM.ISO                 DDR USA game disc                                     list/matrix only
+  Dancing Stage EuroMIX DIPSW4 Unlocked (No IO Check).iso   (GAME.DAT and DAT/)          needed
   superdisc/
     PSX.EXE                        the SuperDisc DVD's installer program                 needed for discs
   work/
@@ -106,9 +107,10 @@ k1    3rdMIX Ver.KOREA     files  916 prog 804864 pc 800179fc mdb data/mdb/aa_md
 k2    3rdMIX Ver.KOREA2    files  934 prog 804864 pc 80017b14 mdb data/mdb/aa_mdb.bin records 90
 plus  3rdMIX PLUS          files  973 prog 806912 pc 80017b58 mdb data/mdb/ja_mdb.bin records 98
 usa   DDR USA              files  601 prog 811008 pc 80017a9c mdb data/mdb/ua_mdb.bin records 35
+euro  Dancing Stage EuroMIX files  665 prog 794624 pc 8001744c mdb data/mdb/ea_mdb.bin records 45
 ```
 
-`versions.py` opens all five, so a missing Ver.KOREA or USA disc stops it with a "No such file"
+`versions.py` opens all six, so a missing Ver.KOREA or USA disc stops it with a "No such file"
 error. The build itself doesn't need those two. If the numbers differ, you have a different
 pressing or a bad rip; see [troubleshooting.md](troubleshooting.md).
 
@@ -141,15 +143,15 @@ Add `--dry-run` first if you want to see the plan without writing anything. Each
 line per added song, then every program change, then the fixes. The last lines should be:
 
 ```
-flash: 1030 files, 2.19 MB free below the checksum
-CD: 34 new files -> ...\Source\out\k2\DA2 (read as /DA2/; the stock DAT/ is unchanged)
+flash: 1079 files, 1.60 MB free below the checksum
+CD: 50 new files -> ...\Source\out\k2\DA2 (read as /DA2/; the stock DAT/ is unchanged)
 k2: ssr     8001d8ac 24020001 -> 24020002  title idle reset: mode = 1 -> 2
 ...
 k2: timer   80075430 284201c2 -> 28420708  update: time up
-k2: checksum resealed (45 blocks bad before, 0 after); wrote ...\Source\out\k2
+k2: checksum resealed (57 blocks bad before, 0 after); wrote ...\Source\out\k2
 ```
 
-and for PLUS `flash: 1027 files, 2.24 MB free`, `CD: 20 new files` and `checksum resealed (28
+and for PLUS `flash: 1075 files, 1.68 MB free`, `CD: 36 new files` and `checksum resealed (34
 blocks bad before, 0 after)`. "0 after" is what matters.
 
 What's in each output folder:
@@ -158,7 +160,7 @@ What's in each output folder:
 |---|---|
 | `GAME.DAT` | The 16 MB onboard flash image: all songs, the fixes, resealed |
 | `CARD.DAT` | The 16 MB PC card image (unchanged from the source) |
-| `DA2/` | The added songs' CD audio: 34 files on Korea2 (`D0170.DAT`-`D0203.DAT`), 20 on PLUS (`D0184.DAT`-`D0203.DAT`) |
+| `DA2/` | The added songs' CD audio: 50 files on Korea2 (`D0170.DAT`-`D0219.DAT`), 36 on PLUS (`D0184.DAT`-`D0219.DAT`) |
 | `merge.txt` | Every song, number, flag, slot, audio file and program word the merge changed |
 | `patches.txt` | Every word the fixes changed |
 
@@ -175,19 +177,19 @@ Expected (paths shortened):
 ```
 == DDR3rdKorea2Fix
  0 3rdMIX KOREA2 FIX            /cdrom/IN/3KG /cdrom/IN/3KC
-   k2: folders {'3KV': 170, '3KW': 34}; /DAT/ -> /3KV/ x340; /DA2/ -> /3KW/ x34; game.dat -> IN/3KG x1, /CARD.DAT -> IN/3KC x2; checksum.dat resealed; 204 literal CD paths, all on the disc
-wrote ...\DDR3rdKorea2Fix.iso (211.5 MB) and ...\DDR3rdKorea2Fix.chd
+   k2: folders {'3KV': 170, '3KW': 50}; /DAT/ -> /3KV/ x170; /DA2/ -> /3KW/ x50; game.dat -> IN/3KG x1, /CARD.DAT -> IN/3KC x1; checksum.dat resealed; 220 literal CD paths, all on the disc
+wrote ...\DDR3rdKorea2Fix.iso (226.1 MB) and ...\DDR3rdKorea2Fix.chd
 fits: CD-R 74 min (650 MB), CD-R 80 min (700 MB), CD-R 90 min (800 MB), CD-R 99 min (870 MB), DVD-R single layer (4.7 GB)
 == DDR3rdPlusFix
  0 3rdMIX PLUS FIX              /cdrom/IN/3PG /cdrom/IN/3PC
-   plus: folders {'3PL': 184, '3PM': 20}; /DAT/ -> /3PL/ x368 (already); /DA2/ -> /3PM/ x20; ; checksum.dat resealed; 204 literal CD paths, all on the disc
-wrote ...\DDR3rdPlusFix.iso (211.5 MB) and ...\DDR3rdPlusFix.chd
+   plus: folders {'3PL': 184, '3PM': 36}; /DAT/ -> /3PL/ x184 (already); /DA2/ -> /3PM/ x36; ; checksum.dat resealed; 220 literal CD paths, all on the disc
+wrote ...\DDR3rdPlusFix.iso (226.1 MB) and ...\DDR3rdPlusFix.chd
 ...
 == DDR3rdMixOmni
  0 3rdMIX KOREA2 FIX            /cdrom/IN/3KG /cdrom/IN/3KC
  1 3rdMIX PLUS FIX              /cdrom/IN/3PG /cdrom/IN/3PC
    ...
-wrote ...\DDR3rdMixOmni.iso (359.9 MB) and ...\DDR3rdMixOmni.chd
+wrote ...\DDR3rdMixOmni.iso (374.5 MB) and ...\DDR3rdMixOmni.chd
 ```
 
 The counts are doubled (`x340`, not 170) because the merged image still holds the old copy of the

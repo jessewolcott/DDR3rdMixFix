@@ -9,9 +9,9 @@ Three discs, built by one command (`tools/disc/build3rdfix.py`):
 
 | Disc | Installs | Preset | Size | Media |
 |---|---|---|---|---|
-| `DDR3rdKorea2Fix` | 3rdMIX Ver.KOREA2: all 98 songs + fixes | `k2` | 211.5 MB | CD-R |
-| `DDR3rdPlusFix` | 3rdMIX PLUS: all 98 songs + fixes | `plus` | 211.5 MB | CD-R |
-| `DDR3rdMixOmni` ("3rd mix omni") | both; pick one from the menu | `omni` | 359.9 MB | CD-R |
+| `DDR3rdKorea2Fix` | 3rdMIX Ver.KOREA2: all 106 songs + fixes | `k2` | 226.1 MB | CD-R |
+| `DDR3rdPlusFix` | 3rdMIX PLUS: all 106 songs + fixes | `plus` | 226.1 MB | CD-R |
+| `DDR3rdMixOmni` ("3rd mix omni") | both; pick one from the menu | `omni` | 374.5 MB | CD-R |
 
 What each game gets:
 
@@ -91,8 +91,8 @@ It prints the per-game patches. For the omni disc:
 ```
  0 3rdMIX KOREA2 FIX            /cdrom/IN/3KG /cdrom/IN/3KC
  1 3rdMIX PLUS FIX              /cdrom/IN/3PG /cdrom/IN/3PC
-   k2: folders {'3KV': 170, '3KW': 34}; /DAT/ -> /3KV/ x340; /DA2/ -> /3KW/ x34; game.dat -> IN/3KG x1, /CARD.DAT -> IN/3KC x2; checksum.dat resealed; 204 literal CD paths, all on the disc
-   plus: folders {'3PL': 184, '3PM': 20}; /DAT/ -> /3PL/ x368 (already); /DA2/ -> /3PM/ x20; ; checksum.dat resealed; 204 literal CD paths, all on the disc
+   k2: folders {'3KV': 170, '3KW': 50}; /DAT/ -> /3KV/ x170; /DA2/ -> /3KW/ x50; game.dat -> IN/3KG x1, /CARD.DAT -> IN/3KC x1; checksum.dat resealed; 220 literal CD paths, all on the disc
+   plus: folders {'3PL': 184, '3PM': 36}; /DAT/ -> /3PL/ x184 (already); /DA2/ -> /3PM/ x36; ; checksum.dat resealed; 220 literal CD paths, all on the disc
 ```
 
 Other options:
@@ -109,9 +109,9 @@ Other options:
 |---|---|---|---|
 | `PSX.EXE`, `QSY.DXD`, `SSW.BXF`, `TSV.AXG` | 1.2 MB, stored once | The SuperDisc installer with our menu, under the four boot names the boot ROMs look for | all |
 | `3KV/` | 170 files, 146.6 MB | Korea2's stock CD data (`DAT/` on its own disc) | Korea2, omni |
-| `3KW/` | 34 files | Korea2's 17 added songs (full + preview audio) | Korea2, omni |
+| `3KW/` | 50 files | Korea2's 25 added songs (full + preview audio) | Korea2, omni |
 | `3PL/` | 184 files, 158.0 MB | 3rdMIX PLUS's stock CD data (`DAT/` on its game disc, `3PL/` on the SuperDisc DVD; the 184 files are byte-identical) | PLUS, omni |
-| `3PM/` | 20 files | PLUS's 10 added songs | PLUS, omni |
+| `3PM/` | 36 files | PLUS's 18 added songs | PLUS, omni |
 | `IN/3KG`, `IN/3KC` | 16 MB + 16 MB | Korea2's onboard flash and PC card images | Korea2, omni |
 | `IN/3PG`, `IN/3PC` | 16 MB + 16 MB | PLUS's onboard flash and PC card images (same names as on the SuperDisc DVD) | PLUS, omni |
 
@@ -151,8 +151,8 @@ per file, in its audio table:
 
 | Game | Strings | Folders |
 |---|---|---|
-| 3rdMIX Ver.KOREA2, merged | `/DAT/D0000.DAT` ... `/DAT/D0169.DAT` (stock), `/DA2/D0170.DAT` ... `/DA2/D0203.DAT` (added) | `3KV`, `3KW` |
-| 3rdMIX PLUS (DVD image), merged | `/3PL/D0000.DAT` ... `/3PL/D0183.DAT`, `/DA2/D0184.DAT` ... `/DA2/D0203.DAT` | `3PL`, `3PM` |
+| 3rdMIX Ver.KOREA2, merged | `/DAT/D0000.DAT` ... `/DAT/D0169.DAT` (stock), `/DA2/D0170.DAT` ... `/DA2/D0219.DAT` (added) | `3KV`, `3KW` |
+| 3rdMIX PLUS (DVD image), merged | `/3PL/D0000.DAT` ... `/3PL/D0183.DAT`, `/DA2/D0184.DAT` ... `/DA2/D0219.DAT` | `3PL`, `3PM` |
 
 So the files can sit anywhere on the disc. The game finds them as long as the folder and names
 match. (The flash file table inside the images is a separate thing: that's the flash, not the CD.)
@@ -221,9 +221,9 @@ Sectors are 2048 bytes.
 
 | Disc | Built | Fits |
 |---|---|---|
-| `DDR3rdKorea2Fix` (all songs) | 211.5 MB | every CD-R |
-| `DDR3rdPlusFix` (all songs) | 211.5 MB | every CD-R |
-| `DDR3rdMixOmni` (both, all songs) | 359.9 MB | every CD-R; about 320 MB spare on a 74-minute disc |
+| `DDR3rdKorea2Fix` (all songs) | 226.1 MB | every CD-R |
+| `DDR3rdPlusFix` (all songs) | 226.1 MB | every CD-R |
+| `DDR3rdMixOmni` (both, all songs) | 374.5 MB | every CD-R; about 305 MB spare on a 74-minute disc |
 
 Each image is 16.8 MB, and each game carries two. The added audio is about 1.7 MB per song: two
 `D####.DAT` files, the full song and the preview.

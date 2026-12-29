@@ -62,7 +62,7 @@ Side tools: `tools/songmatrix.py` (the cross-version song matrix in [versions.md
 
 | Module | Does | Reads | Writes |
 |---|---|---|---|
-| `versions.py` | Knows where each of the five discs lives; `Version(id)` opens one (images, flash table, program, mdb records); `dvd_plus_game()` gets the DVD's PLUS image; `rec_fields()` decodes a record | `Source/*/*.ISO`, `Source/work/3rdplus_G.bin` | `Source/work/<id>_prog.exe` (`extract`) |
+| `versions.py` | Knows where each of the six discs lives; `Version(id)` opens one (images, flash table, program, mdb records); `dvd_plus_game()` gets the DVD's PLUS image; `rec_fields()` decodes a record | `Source/*/*.ISO`, `Source/work/3rdplus_G.bin` | `Source/work/<id>_prog.exe` (`extract`) |
 | `merge3.py` | The all-songs merge (`build`), then the fixes. `PLAN` lists the songs and donors | the five discs, the DVD PLUS images | `Source/out/k2/`, `Source/out/plus_dvd/` |
 | `fix3.py` | The five fixes: finds each fix's sites by pattern (`sites`), checks the old words, patches, reseals (`apply`) | a version's images (or `--base-g/--base-c`) | `GAME.DAT`, `CARD.DAT`, `patches.txt` |
 | `songmatrix.py` | Which song is on which disc, in which mode | the five discs | `Source/out/songmatrix.csv` (or Markdown on stdout) |
@@ -82,6 +82,8 @@ Side tools: `tools/songmatrix.py` (the cross-version song matrix in [versions.md
 | `reseal.py` | Reseals a 3rd-era image using the spare bytes at 0xFE3C00 | this repo |
 | `audiotab.py` | Finds a program's CD audio table and path strings | this repo |
 | `mips.py` | `Prog` (a PS-X EXE: words, address/offset maths, `refs`, `calls`, `func_start`), disassembly via capstone, `find_gp` | this repo |
+| `cmschart.py` | Splits a chart file (`.cms`) into its charts and drops EuroMIX's beginner chart; run it for a self-test | this repo |
+| `ringcd.py` | The mini jackets on the Select Music ring (`data/tim/allcd/`): read, write, add a sheet, raise the program's sheet count | this repo |
 | `reloc.py` | Repoints every lui/low-half pair that addresses a moved block | this repo |
 | `portmatch.py` | Matches code around an address in one program to another (masked compare) | this repo |
 | `retarget.py` | Renames a stock image's `/cdrom/game.dat` and `/CARD.DAT` for `testdisc.py` | this repo |
@@ -136,13 +138,13 @@ The file table is a run of 16-byte entries, sorted by hash and ended by an all-z
 | 12-15 | size in bytes |
 
 At boot the game program copies the table into RAM, 8 sectors (0x400 entries). The merged images
-have 1030 (Korea 2) and 1027 (PLUS) files, so `merge3.py` moves that copy to 0x803b0000 and makes it
+have 1079 (Korea 2) and 1075 (PLUS) files, so `merge3.py` moves that copy to 0x803b0000 and makes it
 16 sectors / 0x800 entries. `flashw.py` refuses more than 0x7ff files.
 
 `flashw.FlashWriter` keeps a sector map of what the table points at. A file that grows moves to the
 lowest free run; its old sectors are marked free but not cleared. That's why a merged image still
 holds a stale copy of the old program and why `makedisc.py` counts every folder string twice
-(`/DAT/ -> /3KV/ x340`): it rewrites both copies, and only the one the table points at is read.
+(`/DAT/ -> /3KV/ x340` on a merge with fewer songs; now the new files happen to cover the stale copy, so x170): it rewrites both copies, and only the one the table points at is read.
 
 ### checksum.dat
 
@@ -195,7 +197,7 @@ RAM dump taken.
 `data/mdb/aa_mdb.bin` (Korea 2) or `ja_mdb.bin` (3rdMIX, PLUS); stored raw on all five discs.
 56-byte records, ended by a record whose first byte is 0. The program reads them into a buffer
 (Korea 2 0x1500 bytes = 96 records; PLUS 0x1c00) and counts them in a loop with a `slti` limit;
-the merge moves the buffer to low RAM (0x1800 bytes, 109 records) and sets the limit to 0x6c.
+the merge moves the buffer to 0x803b8000 (0x1a00 bytes) and sets the limit to 0x75.
 
 | Offset | Field |
 |---|---|
@@ -220,6 +222,23 @@ The score table is indexed by song number and has 80 slots on Korea 2; the added
 (Korea 2 85-101; PLUS 95-103, plus STRICTLY BUSINESS, which keeps PLUS's number 18) lie past it,
 and the bounds check skips saving their scores. PLUS's score table wasn't measured.
 
+### Charts (`.cms`)
+
+Decompressed, a `.cms` is a run of chunks `{u32 size, data}` ended by a zero word: the tempo map, then
+one chart each. A chart's second word is its type: low byte 0 single, 1 couple, 2 double; high byte 0
+BASIC, 1 ANOTHER, 2 MANIAC, 4 beginner. Steps follow as `{u32 tick, u32 arrows}`, one nibble per
+arrow (left, down, up, right). Only DDR USA and EuroMIX have the beginner chart (0x0400). Without it, 19
+of the 26 EuroMIX chart files that PLUS also has are byte-identical to PLUS's; the other 7 have
+different charts on the two discs.
+
+### The ring's mini jackets
+
+`data/tim/allcd/alcda0.cmt`... (Korean builds, EuroMIX) or `allcd0.cmt`... (3rdMIX, PLUS): 16-bit TIMs of
+128 x 256 holding 18 discs of 42 x 42, three across. Song number N is cell N % 18 of sheet N // 18.
+Stock Korea 2 has 5 sheets (numbers up to 89), PLUS 6 (up to 107); a number past the last sheet draws
+whatever is in video memory. The merge copies each added song's disc from its donor, gives Korea 2 a
+sixth sheet and keeps every song number at 107 or below.
+
 ### The audio table
 
 One 16-byte path string per CD audio file (`/DAT/D0000.DAT`, NUL-padded) and a table of 12-byte
@@ -230,10 +249,10 @@ sites on both games).
 
 | | Korea 2 stock | PLUS (DVD) stock | both, merged |
 |---|---|---|---|
-| entries | 170 at 0x800bfd20 | 184 at 0x800c013c | 204 at 0x8000ac00 |
-| path strings | 0x80016330-0x80016dd0 | 0x8001632c-0x80016eac | stock ones stay; new ones at 0x8000b590 |
-| state array | 0x8014a040 (0xaa0 B) | 0x80150410 (0xb80 B) | 0x8000b800 / 0x8000b700 (0xcc0 B) |
-| count limits | 0xaa, 0xab | 0xb8, 0xb9 | 0xcc, 0xcd |
+| entries | 170 at 0x800bfd20 | 184 at 0x800c013c | 220 at 0x8000ac00 |
+| path strings | 0x80016330-0x80016dd0 | 0x8001632c-0x80016eac | stock ones stay; new ones at 0x8000b650 |
+| state array | 0x8014a040 (0xaa0 B) | 0x80150410 (0xb80 B) | 0x8000ba00 / 0x8000b900 (0xdc0 B) |
+| count limits | 0xaa, 0xab | 0xb8, 0xb9 | 0xdc, 0xdd |
 
 ### CD folders
 
@@ -243,12 +262,12 @@ and the tools only ever replace one with another of the same length.
 
 | Game | Program reads | On our discs |
 |---|---|---|
-| Korea 2 | `/DAT/D0000.DAT`-`D0169.DAT`, `/DA2/D0170.DAT`-`D0203.DAT` | `3KV/` (170 files), `3KW/` (34) |
-| PLUS (DVD image) | `/3PL/D0000.DAT`-`D0183.DAT`, `/DA2/D0184.DAT`-`D0203.DAT` | `3PL/` (184), `3PM/` (20) |
+| Korea 2 | `/DAT/D0000.DAT`-`D0169.DAT`, `/DA2/D0170.DAT`-`D0219.DAT` | `3KV/` (170 files), `3KW/` (50) |
+| PLUS (DVD image) | `/3PL/D0000.DAT`-`D0183.DAT`, `/DA2/D0184.DAT`-`D0219.DAT` | `3PL/` (184), `3PM/` (36) |
 
 The **second folder** exists because Korea 2's CD directory reader reads at most 4 sectors of a
 folder. A sector holds about 46 directory records for these names, so 4 sectors hold about 180
-files; 170 fit, 204 don't, and the files that would fall in a 5th sector raise "CDROM FILE NOT
+files; 170 fit, 220 don't, and the files that would fall in a 5th sector raise "CDROM FILE NOT
 FOUND -1M". `merge3.py` writes the new files to `DA2/` and names them `/DA2/...` in the program;
 `makedisc.py --cd-extra` puts them on the disc and renames `/DA2/` to `3KW` or `3PM`, so each game's
 second folder doesn't clash with the other's on the omni disc.
@@ -288,9 +307,9 @@ MAME tools read it to find the menu.
 
 | Disc | Volume | Menu header | Sectors | Bytes |
 |---|---|---|---|---|
-| `DDR3rdKorea2Fix` | `DDR3K2FIX` | 3RD KOREA2 / INSTALLER | 103,290 | 211,537,920 |
-| `DDR3rdPlusFix` | `DDR3PLUSFIX` | 3RD PLUS / INSTALLER | 103,291 | 211,539,968 |
-| `DDR3rdMixOmni` | `DDR3OMNI` | 3RD MIX OMNI / INSTALLER | 175,753 | 359,942,144 |
+| `DDR3rdKorea2Fix` | `DDR3K2FIX` | 3RD KOREA2 / INSTALLER | 110,415 | 226,129,920 |
+| `DDR3rdPlusFix` | `DDR3PLUSFIX` | 3RD PLUS / INSTALLER | 110,414 | 226,127,872 |
+| `DDR3rdMixOmni` | `DDR3OMNI` | 3RD MIX OMNI / INSTALLER | 182,885 | 374,548,480 |
 
 ## Design rules
 

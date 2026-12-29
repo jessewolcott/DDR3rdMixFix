@@ -1,4 +1,4 @@
-"""The five 3rd-era versions: where their flash images and CD data are, and readers for them.
+"""The five 3rd-era versions and Dancing Stage EuroMIX: where their flash images and CD data are, and readers for them.
 
     python tools/versions.py                  # summary per version: images, program, song database
     python tools/versions.py extract          # write each program to Source/work/<id>_prog.exe
@@ -10,6 +10,7 @@ Expected output of the summary (one line per disc):
     k2    3rdMIX Ver.KOREA2    files  934 prog 804864 pc 80017b14 mdb data/mdb/aa_mdb.bin records 90
     plus  3rdMIX PLUS          files  973 prog 806912 pc 80017b58 mdb data/mdb/ja_mdb.bin records 98
     usa   DDR USA              files  601 prog 811008 pc 80017a9c mdb data/mdb/ua_mdb.bin records 35
+    euro  Dancing Stage EuroMIX files  665 prog 794624 pc 8001744c mdb data/mdb/ea_mdb.bin records 45
 
 Every other tool imports this module to find the discs: put them at these paths under Source/
 (docs/getting-started.md).
@@ -23,9 +24,10 @@ Versions and files (Source/ is git-ignored; the user's own disc images):
 | k2    | 3rdMIX Ver.KOREA2 (KBA)     | DanceDanceRevolution 3rdMIX VerKorea2/DDR3RDKV2.ISO (one disc) |
 | plus  | 3rdMIX PLUS (GCA22 JAA)     | DanceDanceRevolution_3rdMIX_PLUS/DDR_3RDPLUS_IN.ISO  | DDR_3RDPLUS_GM.ISO |
 | usa   | DDR USA (GKA44 UAA)         | DanceDanceRevolution_USA/DDR_USA_IN.ISO              | DDR_USA_GM.ISO |
+| euro  | Dancing Stage EuroMIX       | Dancing Stage EuroMIX DIPSW4 Unlocked (No IO Check).iso (one disc; a song donor only) |
 
-Each disc's GAME.DAT is the 16 MB onboard flash image, CARD.DAT the 16 MB PC card image (USA has
-none). The SuperDisc DVD carries k2 (IN/3KG, IN/3KC) and plus (IN/3PG, IN/3PC) too.
+Each disc's GAME.DAT is the 16 MB onboard flash image, CARD.DAT the 16 MB PC card image (USA
+and EuroMIX have none). The SuperDisc DVD carries k2 (IN/3KG, IN/3KC) and plus (IN/3PG, IN/3PC) too.
 The plain "3rdMIX" disc is the Asia release ("ONLY IN ASIA EXCLUDING JAPAN."), not the Japanese
 one (docs/versions.md). The game codes in brackets are as the discs were labelled; they were not
 checked against the programs.
@@ -65,6 +67,9 @@ VERSIONS = {
                  game="DanceDanceRevolution_3rdMIX_PLUS/DDR_3RDPLUS_GM.ISO"),
     "usa": dict(name="DDR USA", inst="DanceDanceRevolution_USA/DDR_USA_IN.ISO",
                 game="DanceDanceRevolution_USA/DDR_USA_GM.ISO"),
+    # a song donor only (tools/merge3.py); its charts carry a beginner chart (lib/cmschart.py)
+    "euro": dict(name="Dancing Stage EuroMIX", inst="Dancing Stage EuroMIX DIPSW4 Unlocked (No IO Check).iso",
+                 game="Dancing Stage EuroMIX DIPSW4 Unlocked (No IO Check).iso"),
 }
 RECORD = 56
 

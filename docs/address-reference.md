@@ -149,29 +149,30 @@ From `Source/out/k2/merge.txt`.
 
 | What | Stock | Merged |
 |---|---|---|
-| records | 90 | 107 |
-| song numbers added | | 85-101 |
-| audio table | 0x800bfd20, 170 × 12 B | 0x8000ac00, 204 × 12 B |
-| new path strings (`/DA2/D0170.DAT`-`D0203.DAT`) | | 0x8000b590 |
-| audio state array | 0x8014a040, 0xaa0 B | 0x8000b800, 0xcc0 B |
-| mdb buffer | 0x8013caf0, 0x1500 B | 0x8000c500, 0x1800 B |
-| record-count limit (`slti`) at 0x8008c478 | 0x60 | 0x6c |
-| audio count limits at 0x800914f0, 0x80091a5c, 0x80091d90, 0x80091de8, 0x80091e20 | 0xaa | 0xcc |
-| audio count limit at 0x80092018 | 0xab | 0xcd |
+| records | 90 | 115 |
+| song numbers added | | 85-107, 73, 75 |
+| audio table | 0x800bfd20, 170 × 12 B | 0x8000ac00, 220 × 12 B |
+| new path strings (`/DA2/D0170.DAT`-`D0219.DAT`) | | 0x8000b650 |
+| audio state array | 0x8014a040, 0xaa0 B | 0x8000ba00, 0xdc0 B |
+| mdb buffer | 0x8013caf0, 0x1500 B | 0x803b8000, 0x1a00 B |
+| record-count limit (`slti`) at 0x8008c478 | 0x60 | 0x75 |
+| audio count limits at 0x800914f0, 0x80091a5c, 0x80091d90, 0x80091de8, 0x80091e20 | 0xaa | 0xdc |
+| audio count limit at 0x80092018 | 0xab | 0xdd |
 | file-table RAM copy | 0x800ff890, 8 sectors / 0x400 entries | 0x803b0000, 16 sectors / 0x800 entries |
 | file-table loader: sector count at 0x80027df8 | `a1 = 8` | 16 |
 | file-table loader: entry limit at 0x80027e44 | `sltiu 0x400` | 0x800 |
-| entry point | 0x80017b14 | stub at 0x800d4bb0 (copies 2992 B from 0x800d4000 to 0x8000ac00, then `j 0x80017b14`) |
+| entry point | 0x80017b14 | stub at 0x800d4d70 (copies 3440 B from 0x800d4000 to 0x8000ac00, then `j 0x80017b14`) |
 | program size | 0xc4800 B | 0xc5800 B |
-| flash files | 934 | 1030 (2.19 MB free below the checksum; 17 × 6 = 102 files written, but stock Korea 2 already held XANADU's six files with no record, so they are replaced) |
+| disc sheets loaded: state limit at 0x80021340, loop limit at 0x80022be4 | 8, 5 | 9, 6 |
+| flash files | 934 | 1079 (1.60 MB free below the checksum; 25 × 6 = 150 song files and two disc sheets, one of them new, written, but stock Korea 2 already held XANADU's six files with no record, so they are replaced) |
 
 Repointed lui pairs (lui address: use address → new target):
 
 - audio table: 80091664: 80091668, 8009197c: 80091980, 80091a88: 80091a94 → 8000ac00;
 - state array: 800911c0: 800911c8, 800914b8: 800914bc, 80091628: 8009162c, 8009187c: 80091880,
   80091964: 80091968, 80091a68: 80091a6c, 80091c00: 80091c04, 80091dc4: 80091dc8,
-  80091dfc: 80091e00, 80091e28: 80091e34 → 8000b800;
-- mdb buffer: 8008c1ec: 8008c1f4, 8008c44c: 8008c450 → 8000c500;
+  80091dfc: 80091e00, 80091e28: 80091e34 → 8000ba00;
+- mdb buffer: 8008c1ec: 8008c1f4, 8008c44c: 8008c450 → 803b8000;
 - file table: 80027b2c: 80027b30, 80027b94: 80027b98, 80027df0: 80027df4 → 803b0000.
 
 ## Merge: PLUS
@@ -180,25 +181,26 @@ From `Source/out/plus_dvd/merge.txt` (the SuperDisc DVD's PLUS image).
 
 | What | Stock | Merged |
 |---|---|---|
-| records | 98 | 107 (STRICTLY BUSINESS replaces the placeholder in place, number 18) |
-| song numbers added | | 95-103 |
-| audio table | 0x800c013c, 184 × 12 B | 0x8000ac00, 204 × 12 B |
-| new path strings (`/DA2/D0184.DAT`-`D0203.DAT`) | | 0x8000b590 |
-| audio state array | 0x80150410, 0xb80 B | 0x8000b700, 0xcc0 B |
-| mdb buffer | 0x8013cfc0, 0x1c00 B | 0x8000c400, 0x1800 B |
-| record-count limit at 0x8008c094 | 0x80 | 0x6c |
-| audio count limits at 0x80091010, 0x8009157c, 0x800918b0, 0x80091908, 0x80091940 | 0xb8 | 0xcc |
-| audio count limit at 0x80091b38 | 0xb9 | 0xcd |
+| records | 98 | 115 (STRICTLY BUSINESS replaces the placeholder in place, number 18) |
+| song numbers added | | 95-107, 35, 36, 49, 53 |
+| audio table | 0x800c013c, 184 × 12 B | 0x8000ac00, 220 × 12 B |
+| new path strings (`/DA2/D0184.DAT`-`D0219.DAT`) | | 0x8000b650 |
+| audio state array | 0x80150410, 0xb80 B | 0x8000b900, 0xdc0 B |
+| mdb buffer | 0x8013cfc0, 0x1c00 B | 0x803b8000, 0x1a00 B |
+| record-count limit at 0x8008c094 | 0x80 | 0x75 |
+| audio count limits at 0x80091010, 0x8009157c, 0x800918b0, 0x80091908, 0x80091940 | 0xb8 | 0xdc |
+| audio count limit at 0x80091b38 | 0xb9 | 0xdd |
 | file-table RAM copy | 0x800ffd60, 8 sectors / 0x400 entries | 0x803b0000, 16 / 0x800 |
 | file-table loader: sector count at 0x80027d68, entry limit at 0x80027db4 | 8, 0x400 | 16, 0x800 |
-| entry point | 0x80017b58 | stub at 0x800d52d0 (copies 2768 B from 0x800d4800 to 0x8000ac00, then `j 0x80017b58`) |
+| entry point | 0x80017b58 | stub at 0x800d5490 (copies 3216 B from 0x800d4800 to 0x8000ac00, then `j 0x80017b58`) |
 | program size | 0xc5000 B | 0xc6000 B |
-| flash files | 973 | 1027 (2.24 MB free; STRICTLY BUSINESS's six files were already there and are replaced) |
+| flash files | 973 | 1075 (1.68 MB free; STRICTLY BUSINESS's six files were already there and are replaced) |
 
 The repointed lui pairs are listed in `Source/out/plus_dvd/merge.txt` (same kinds as Korea 2).
 
 Low RAM used by the merge: 0x8000ac00-0x8000e000 (`merge3.LOW_RAM`); the layout ends at
-0x8000dd00 on Korea 2 and 0x8000dc00 on PLUS (mdb buffer start + 0x1800).
+0x8000c7c0 on Korea 2 and 0x8000c6c0 on PLUS. High RAM: the file table copy at 0x803b0000 and the mdb
+buffer at 0x803b8000-0x803b9a00 (`merge3.MDB_RAM`; free up to 0x803e0000).
 
 ## Image-level changes (makedisc)
 
