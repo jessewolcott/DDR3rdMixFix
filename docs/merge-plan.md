@@ -2,7 +2,8 @@
 
 > **2026-12-28: Dancing Stage EuroMIX added.** Both games now have 106 songs. The rest of this page
 > describes the first merge (98 songs, 2026-12-26) and its counts; what changed since is in
-> [EuroMIX songs](#euromix-songs-2026-12-28). Current addresses: [address-reference.md](address-reference.md).
+> [EuroMIX songs](#euromix-songs-2026-12-28) and [One alphabetical wheel](#one-alphabetical-wheel-2026-12-28)
+> (2ndMIX mode, mentioned below, is gone). Current addresses: [address-reference.md](address-reference.md).
 
 Built and tested in MAME (2026-12-26). The five discs hold 98 distinct songs ([versions.md](versions.md)).
 Every address below, in one table per game: [address-reference.md](address-reference.md#merge-korea-2).
@@ -10,8 +11,8 @@ The formats (records, audio table, flash table): [architecture.md](architecture.
 Korea 2 had 81 and PLUS had 88; both now have all 98.
 
 ```
-python tools/merge3.py k2   [--dry-run] [--no-fixes]   # -> Source/out/k2/
-python tools/merge3.py plus [--dry-run] [--no-fixes]   # -> Source/out/plus_dvd/
+python tools/merge3.py k2   [--dry-run] [--no-fixes] [--stock-wheels]   # -> Source/out/k2/
+python tools/merge3.py plus [--dry-run] [--no-fixes] [--stock-wheels]   # -> Source/out/plus_dvd/
 python tools/disc/build3rdfix.py --only k2,plus,omni   # the installer discs (installer.md)
 ```
 
@@ -98,7 +99,8 @@ Numbering:
 
 * New song numbers go above the highest number in use. Gaps in the middle are left alone, because
   program tables may still name them.
-* Sort slots continue after the highest one in the target's mode.
+* Sort slots continue after the highest one in the target's mode (now only with `--stock-wheels`; see
+  [One alphabetical wheel](#one-alphabetical-wheel-2026-12-28)).
 * Audio files are numbered after the stock ones: from D0170 on Korea 2, from D0184 on PLUS.
 
 The stock program can't hold the extra entries, so `merge3.py` changes it as follows. Every address
@@ -153,8 +155,9 @@ Space left after the merge:
 ![Korea2 and PLUS with every song](images/all-songs-overview.png)
 
 *Top row, Korea2: La Señorita Virtual (from PLUS) and XANADU (from 3rdMIX) on the wheel, then
-XANADU playing in S.S.R. mode with VIVID arrows. Bottom row, PLUS: SHOCK (from Korea2) and STRICTLY
-BUSINESS (back from 3rdMIX), then the omni disc's installer menu.*
+I Will Survive (from EuroMIX) playing in S.S.R. mode with VIVID arrows. Bottom row, PLUS: SHOCK (from Korea2) and STRICTLY
+BUSINESS (back from 3rdMIX), then the omni disc's installer menu. Taken on the current build (106
+songs, 60 s timer); the results below are from the first merge.*
 
 
 How each game was tested:
@@ -209,6 +212,10 @@ two nonstop courses (`nons`, `kicc`: not songs, left out) and 8 songs of its own
 | rush | Rushing | 73 | 49 |
 | iwil | I Will Survive | 75 | 53 |
 
+![The eight EuroMIX songs](images/euromix-songs.png)
+
+*Top: four of them on Korea 2's S.S.R. wheel. Bottom: the other four on PLUS's.*
+
 They are 3rdMIX + S.S.R. songs on Korea 2 (flags 0x6) and in the PLUS set on PLUS (0x4). What else changed:
 
 * **Charts.** EuroMIX's "newer" chart file is the old one plus a beginner chart. The merge drops that
@@ -228,7 +235,46 @@ Verified in MAME on fresh installs of both omni entries, or on the same images w
 install: all 8 songs start on both games; I Will Survive played to the end by a script (175/175 on
 Korea 2's S.S.R. chart, cleared on PLUS's BASIC) through the results screen to stage 2; XANADU, SHOCK and
 the 2ndMIX wheels still work; RAM dumps during play show 115 records and nothing written around them.
+
+Before the wheels were sorted, Korea 2's S.S.R. wheel (72 songs) and PLUS's opening wheel (38) were each walked all the way round:
+every added song on them is there with its own title, jacket and ring disc, and so are the four AMD
+remixes. Contact sheets: `Source/review/euromix/`.
+
 Not checked: the other seven songs to their end, DOUBLE charts, a real cabinet.
+
+## One alphabetical wheel (2026-12-28)
+
+All 106 songs are on the wheel each game opens with, A to Z. `merge3.py --stock-wheels` keeps the stock modes and
+Konami's order instead, with the added songs at the end.
+
+**One wheel** (`tools/lib/onewheel.py`). Stock, a mode lists only its own songs, and 34 were in 2ndMIX mode only.
+
+* Every song gets the main mode's flag (0x4: S.S.R. on Korea 2, the PLUS set on PLUS), and no song keeps the 2ndMIX
+  flag (0x1), which makes Korea 2 hang when such a song is picked in S.S.R. On Korea 2 the 34 songs join 3rdMIX mode
+  too, so that wheel also has all 106. PLUS's 3rdMIX mode keeps its own 38.
+* 2ndMIX mode is empty, so its title code (Korea 2 ◄◄►►, mode byte at 0x8001084b; PLUS ◄◄, 0x80010849) now names the
+  main mode.
+* Korea 2's 3rdMIX title no longer shows "Press ◄◄►► to play 2ndMIX": the branch at 0x80062a78 (14620021 → 10000021)
+  always skips the 255 x 66 picture. PLUS has no such prompt.
+* 2ndMIX songs without a MANIAC double rating (3 on Korea 2, all 34 on PLUS) get their ANOTHER one. For all but
+  BRILLIANT 2U (Orchestra) and DUB-I-DUB the two double charts are the same.
+* In VERSUS these songs now use their single charts, as all 3rdMIX songs do. Their 2ndMIX couple charts aren't used.
+* The memory card score lists (read in the code, not tested) are per mode, in song number order and of limited
+  length. With 34 more songs on the list, S.S.R. or PLUS-set scores on a card written by an earlier build won't line up.
+
+**The order** (`tools/lib/wheelorder.py`). Every song gets a new sort slot (record byte +20).
+
+* One function reads the byte (Korea 2 0x8007427c, PLUS 0x80073be0; no other lookup of a song record does). It sorts the
+  mode's songs by it, opens on the lowest, and ► steps to the highest and counts down. The byte is signed, so slots
+  stay below 128. The wheel's song list has room for 120.
+* The order is by the title in the song database, ignoring case and punctuation, digits before A. THE RACE is under T
+  and (Mucho Mambo)Sway under M. Korean songs go by their database names, which don't always match the banner:
+  가면의 시간 is under MASK TIME.
+* The opening song is OH NICK PLEASE NOT SO QUICK (`START`). The wheel is a ring, so the alphabet just starts there.
+
+Verified in MAME: the 106-song wheel walked all the way round on both games, in order; each of the 34 former 2ndMIX
+songs started on both games; BRILLIANT 2U (Orchestra) and PARANOiA also in DOUBLE and VERSUS; the title codes and titles. Both omni entries were also installed fresh.
+Contact sheets: `Source/review/euromix/one_*.png`.
 
 ## DDR USA (on hold)
 
@@ -242,15 +288,19 @@ not built. What it would take:
   - the record and count limits;
   - the flash-table copy;
   - the CD reader's folder limit.
-* **72 songs to add (26 → 98).**
-  - The flash files come to about 4.4 MB, and USA has 4.97 MB free below the checksum. That fits,
-    but only just once sector rounding is counted.
-  - The low-RAM area would have to hold about 133 more audio entries, and the mdb buffer about
-    107 records. Both need re-measuring on USA.
-* **Newer chart format.** USA's .cms files differ from the other discs' (afro.cms is 6342 B on
-  USA, 5953 B elsewhere). The 72 older charts may need converting before they play.
-* **More CD folders.** USA's folder holds 61 files. 72 songs add 144 audio files, so at least two
+* **80 songs to add (26 → 106).**
+  - The flash files come to about 4.9 MB (4.4 MB for the first 72, 0.5 MB for the EuroMIX songs), and
+    USA has 4.97 MB free below the checksum. With sector rounding and the ring jackets, all 80 may
+    not fit.
+  - The low-RAM area would have to hold about 149 more audio entries, and the mdb buffer about
+    115 records. Both need re-measuring on USA.
+* **Beginner charts.** USA's .cms files are the ordinary format plus a beginner chart
+  ([architecture.md](architecture.md#charts-cms)). Without it, 15 of USA's 26 are byte-identical to
+  PLUS's (the other 11 have different charts). So nothing needs converting, but the songs from the other
+  discs have no beginner chart, and what USA does without one hasn't been tried. The EuroMIX songs have one.
+* **Ring jackets.** USA's jacket sheets and their song number limit haven't been looked at.
+* **More CD folders.** USA's folder holds 61 files. 80 songs add 160 audio files, so at least two
   more folders.
 
-Recommendation if USA comes back: port the Korea 2 tooling, and get one converted chart playing
-before moving any songs.
+Recommendation if USA comes back: port the Korea 2 tooling, and get one song without a beginner
+chart playing before moving the rest.

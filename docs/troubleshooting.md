@@ -110,6 +110,14 @@ the 2ndMIX bit (0x1) set loads the 2ndMIX background set and stops.
 **Fix:** in the current merge every PLUS song gets 0x6 (3rdMIX + S.S.R.) on Korea 2
 (`merge3.mode_flags`). Rebuild with the current tools if you have an old image.
 
+### Noise or yellow "sorry" discs on the Select Music ring
+
+**Cause:** builds from before the EuroMIX songs never touched the ring's shared jacket sheets, so the
+added songs drew an empty or missing cell.
+
+**Fix:** rebuild with the current tools: every added song brings its own ring disc.
+([architecture.md](architecture.md#the-rings-mini-jackets))
+
 ### The mode goes back to 3rdMIX after a game over
 
 **Cause:** the first S.S.R. build patched four mode resets; the ranking screen after a game over and

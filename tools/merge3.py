@@ -4,6 +4,7 @@
     python tools/merge3.py plus [--out Source/out/plus_dvd]  # SuperDisc DVD's PLUS image + 18 songs, then style hidden timer
     python tools/merge3.py k2 --dry-run                      # print the plan only, write nothing
     python tools/merge3.py k2 --no-fixes                     # the merge alone (checksum still resealed)
+    python tools/merge3.py k2 --stock-wheels                 # keep the games' own modes and wheel order, added songs at the end
 
 Inputs (all under Source/, git-ignored): the stand-alone discs named in tools/versions.py
 (donors, and the Korea 2 target), and for `plus` the SuperDisc DVD's PLUS images
@@ -16,6 +17,8 @@ For every added song it copies, from a donor game:
     (a EuroMIX .cms loses its beginner chart, which these games don't know: lib/cmschart.py);
   * its 56-byte music-database record, renumbered (song number, audio numbers, sort slot) and
     given the target's mode flags (mode_flags());
+  * (every song, stock and added; not with --stock-wheels) the main mode's flag, so that all 106 are
+    on one wheel (lib/onewheel.py), and a sort slot that makes it alphabetical (lib/wheelorder.py);
   * its mini jacket on the Select Music ring, from the donor's disc sheets (lib/ringcd.py);
   * its two CD audio files (full song, preview) with their decryption keys (the keys go into the
     target's audio table; the files are copied byte for byte).
@@ -34,6 +37,7 @@ Program changes (all found by pattern, none hard-coded; every word is logged in 
   * the boot-time RAM copy of the flash file table (8 sectors, 0x400 entries) moves to
     0x803b0000 and reads 16 sectors / 0x800 entries, since the merged images hold 1079 / 1075 files.
   * Korea 2 loads a sixth disc sheet, as PLUS does (two loop limits; lib/ringcd.py).
+  * 2ndMIX mode, now empty, loses its title code and Korea 2's title prompt (lib/onewheel.py).
   * every lui/addiu (or lui/load/store) pair pointing into a moved block is repointed
     (tools/lib/reloc.py).
 Then the fixes (tools/fix3.py) are applied and the flash checksum resealed.
@@ -61,9 +65,11 @@ import ddrfs  # noqa: E402
 import fix3  # noqa: E402
 import konami_lz  # noqa: E402
 import mips  # noqa: E402
+import onewheel  # noqa: E402
 import reloc  # noqa: E402
 import ringcd  # noqa: E402
 import versions  # noqa: E402
+import wheelorder  # noqa: E402
 from flashw import FlashWriter  # noqa: E402
 from iso9660 import Iso  # noqa: E402
 
@@ -201,11 +207,13 @@ def group(target, code, dvid, g):
     return g
 
 
-def build(target, out, dry=False):
+def build(target, out, dry=False, wheels=True):
     """Merge PLAN[target]'s songs into the target image.
 
     target: 'k2' or 'plus'; out: output folder; dry: only print the plan (records, numbers,
-    slots, the moves and limits it would make) and write nothing.
+    slots, the moves and limits it would make) and write nothing; wheels: every
+    song on the main wheel (onewheel.py), in alphabetical order (wheelorder.py); else the stock modes and
+    order, with the added songs at the end.
     Writes OUT/GAME.DAT.merged and OUT/CARD.DAT.merged (the merged images, before the fixes and
     before the reseal; main() hands them to fix3.apply and deletes them), OUT/DA2/ and
     OUT/merge.txt. Returns the two .merged paths, or None for a dry run."""
@@ -289,10 +297,18 @@ def build(target, out, dry=False):
         if not dry:
             for name, data, fl in files:
                 fs.put(name, bytes(data), fl)
-        log.append(f"{code:5} {f['title'][:34]:34} from {dvid:4}{' (replaces placeholder)' if replace else ''}: num {num:3}, flags {flags:#x}, slot {r[20]:#x}, "
+        log.append(f"{code:5} {f['title'][:34]:34} from {dvid:4}{' (replaces placeholder)' if replace else ''}: num {num:3}, flags {flags:#x}, "
                    f"audio {d.cfg['name']} D{full_src:04d}/D{prev_src:04d} -> D{r[10]:04d}/D{r[11]:04d}, "
                    f"{sum(len(x[1]) for x in files)} B of flash files")
     total = nxt
+    if wheels:                         # every song, stock ones included: main mode, sort slot
+        recs, new_recs = onewheel.records(target, recs), onewheel.records(target, new_recs)
+        both = wheelorder.alphabetical(recs + new_recs)
+        recs, new_recs = both[:len(recs)], both[len(recs):]
+        assert all(wheelorder.is_ring(wheelorder.wheel(both, bit)) for bit in wheelorder.MODES)
+        for bit, name in zip(wheelorder.MODES, ("2ndMIX", "3rdMIX", "S.S.R." if target == "k2" else "PLUS")):
+            if wheelorder.wheel(both, bit):
+                log.append(f"{name} wheel, A-Z: " + " | ".join(wheelorder.wheel(both, bit)))
     log.append(f"audio entries {at.count} -> {total}; records {len(recs)} -> {len(recs) + len(new_recs)}")
 
     # ---- program: audio table, strings, state array, mdb buffer ----
@@ -348,6 +364,8 @@ def build(target, out, dry=False):
     plog += patch_file_table(exe, p)
     if len(discs.data) != old_sheets:
         ringcd.raise_sheet_count(exe, p, discs.name, old_sheets, len(discs.data), plog)
+    if wheels:
+        onewheel.program(target, exe, plog)
     exe, slog = add_entry_stub(exe, bytes(blob), lay["table"])
     log += plog + slog
     # program back into flash (raw; it grew, so it may move to a free run)
@@ -601,9 +619,10 @@ def main():
     ap.add_argument("--out")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--no-fixes", action="store_true")
+    ap.add_argument("--stock-wheels", action="store_true", help="keep the stock modes and wheel order")
     a = ap.parse_args()
     out = a.out or os.path.join(versions.SOURCE, "out", {"plus": "plus_dvd"}.get(a.target, a.target))
-    r = build(a.target, out, a.dry_run)
+    r = build(a.target, out, a.dry_run, not a.stock_wheels)
     if a.dry_run or not r:
         return
     g, c = r

@@ -3,6 +3,14 @@
 Dates are 2026-12-26 (the first release was built in one day) unless given. Newest first. Commit hashes are this
 repo's.
 
+## 2026-12-28: one alphabetical song wheel
+
+- `tools/lib/onewheel.py`: all 106 songs are on the main wheel of both games. 2ndMIX mode is gone, with its title
+  code and Korea2's "Press ◄◄►► to play 2ndMIX" title prompt.
+- `tools/lib/wheelorder.py`: the wheel is alphabetical and opens on OH NICK PLEASE NOT SO QUICK.
+- `merge3.py --stock-wheels` keeps the stock modes and order.
+- Pictures retaken. Details: [docs/merge-plan.md](docs/merge-plan.md#one-alphabetical-wheel-2026-12-28).
+
 ## 2026-12-28: Dancing Stage EuroMIX songs, ring jackets
 
 - `tools/merge3.py`: the 8 songs only EuroMIX has go to both Korea2 and PLUS (106 songs each).
@@ -12,6 +20,10 @@ repo's.
 - The music database buffer moved to 0x803b8000; song numbers stay at 107 or below.
 - `tools/versions.py`, `tools/songmatrix.py`: EuroMIX is version `euro` (a song donor only).
 - Disc sizes: 226.1 MB, 226.1 MB, 374.5 MB.
+- Docs: every picture retaken on this build, plus a new one of the EuroMIX songs; EuroMIX added to
+  [versions.md](docs/versions.md) and its song matrix.
+- Corrected: DDR USA's charts aren't a newer format, they only have an extra beginner chart
+  ([docs/merge-plan.md](docs/merge-plan.md#ddr-usa-on-hold)).
 - Details and tests: [docs/merge-plan.md](docs/merge-plan.md#euromix-songs-2026-12-28).
 
 ## Unreleased: documentation pass

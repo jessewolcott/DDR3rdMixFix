@@ -14,7 +14,7 @@ code; the table rows for our builds show the timer before and after the patch.
 | Stock Ver.KOREA | 15 s | same code and constants (not booted: needs its cassette) |
 | Stock DDR USA | 15 s | same code and constants (not booted: needs its cassette) |
 
-It's the same in S.S.R., 3rdMIX and 2ndMIX mode (all three run in MAME on our Korea2 build). Every
+It's the same in S.S.R., 3rdMIX and 2ndMIX mode (all three run in MAME on our Korea2 build, before 2ndMIX mode was retired). Every
 Select Music visit uses the same code and starts fresh, so it should be the same on every stage.
 Only the first stage was run.
 
@@ -310,15 +310,14 @@ and `Source/out/plus_dvd/patches.txt`; the old and new words for every version a
 | PLUS | 80021968, 80021970, 80021998, 80021a24, 80021a88, 80073eb4, 80073ec8, 80074614, 80074a34, 80074ab0, 80074af8, 80074d30 |
 | USA | 80021d18, 80021d20, 80021d48, 80021dd4, 80021e34 (`slti v1,v1,0x1da`), 80073e4c, 80073e60, 80074360, 800743fc, 80074474, 800744bc, 80074710 |
 
-Only Korea2 and PLUS are built and tested. The disc sizes don't change (211.5 MB, 211.5 MB,
-359.9 MB).
+Only Korea2 and PLUS are built and tested. The timer doesn't change the disc sizes.
 
 ### Verified in MAME (fresh installs from the built discs)
 
 ![60 seconds on Select Music](images/wheel-timer-60.png)
 
-*Korea2's wheel at 60 with LOVE THIS FEELIN' (added from PLUS) highlighted, the same visit at 32
-about half a minute later, and PLUS's wheel at 60.*
+*Korea2's wheel at 60 as it opens, the same visit at 32 about half a minute later, and PLUS's wheel
+at 60. Taken on the current build (106 songs, alphabetical); the runs below are from the first timer build (98 songs).*
 
 
 `DDRS_CONFIRM=1 python tools/mame3.py install` of each disc (`Source/runs/t60_k2`, `t60_plus`,
@@ -343,7 +342,7 @@ Screenshots (`Source/review/wheel-timer-60/`):
 - `plus_idle.png`: the same for PLUS, ending on BUMBLE BEE.
 - `omni_plus.png`: omni's PLUS entry: SELECT GAME MODE 15, then 60 and 55.
 - `k2_scroll.png`: added songs and the AMD remixes on the 60 s wheel.
-- `readme_60.png`: the README picture (also `docs/images/wheel-timer-60.png`).
+- `readme_60.png`: the README picture of that build (since retaken: `docs/images/wheel-timer-60.png`).
 
 To build with another length, see [faq.md](faq.md#how-do-i-change-the-song-wheel-timer).
 

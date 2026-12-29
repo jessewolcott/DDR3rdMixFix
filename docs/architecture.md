@@ -63,9 +63,9 @@ Side tools: `tools/songmatrix.py` (the cross-version song matrix in [versions.md
 | Module | Does | Reads | Writes |
 |---|---|---|---|
 | `versions.py` | Knows where each of the six discs lives; `Version(id)` opens one (images, flash table, program, mdb records); `dvd_plus_game()` gets the DVD's PLUS image; `rec_fields()` decodes a record | `Source/*/*.ISO`, `Source/work/3rdplus_G.bin` | `Source/work/<id>_prog.exe` (`extract`) |
-| `merge3.py` | The all-songs merge (`build`), then the fixes. `PLAN` lists the songs and donors | the five discs, the DVD PLUS images | `Source/out/k2/`, `Source/out/plus_dvd/` |
+| `merge3.py` | The all-songs merge (`build`), then the fixes. `PLAN` lists the songs and donors | 3rdMIX, Korea 2, PLUS and EuroMIX discs, the DVD PLUS images | `Source/out/k2/`, `Source/out/plus_dvd/` |
 | `fix3.py` | The five fixes: finds each fix's sites by pattern (`sites`), checks the old words, patches, reseals (`apply`) | a version's images (or `--base-g/--base-c`) | `GAME.DAT`, `CARD.DAT`, `patches.txt` |
-| `songmatrix.py` | Which song is on which disc, in which mode | the five discs | `Source/out/songmatrix.csv` (or Markdown on stdout) |
+| `songmatrix.py` | Which song is on which disc, in which mode | all six discs | `Source/out/songmatrix.csv` (or Markdown on stdout) |
 | `testdisc.py` | A text-menu test disc from the DVD's files and any images | the DVD image | ISO, CHD, JSON, `<out>_images/` |
 | `mame3.py` | MAME install of a menu entry, and runs of sequence files | a disc's CHD + JSON | `Source/runs/<out>/` |
 | `flashnv.py` | Writes an onboard image into a copy of an installed nvram | an install run, an image | a new run folder |
@@ -84,6 +84,8 @@ Side tools: `tools/songmatrix.py` (the cross-version song matrix in [versions.md
 | `mips.py` | `Prog` (a PS-X EXE: words, address/offset maths, `refs`, `calls`, `func_start`), disassembly via capstone, `find_gp` | this repo |
 | `cmschart.py` | Splits a chart file (`.cms`) into its charts and drops EuroMIX's beginner chart; run it for a self-test | this repo |
 | `ringcd.py` | The mini jackets on the Select Music ring (`data/tim/allcd/`): read, write, add a sheet, raise the program's sheet count | this repo |
+| `onewheel.py` | Puts every song in the main mode and retires 2ndMIX mode (its title code, Korea 2's title prompt) | this repo |
+| `wheelorder.py` | The alphabetical Select Music wheel: a new sort slot for every song; run it for a self-test | this repo |
 | `reloc.py` | Repoints every lui/low-half pair that addresses a moved block | this repo |
 | `portmatch.py` | Matches code around an address in one program to another (masked compare) | this repo |
 | `retarget.py` | Renames a stock image's `/cdrom/game.dat` and `/CARD.DAT` for `testdisc.py` | this repo |
@@ -124,7 +126,7 @@ Konami data is reproduced here, only the layout.
 | 0x000000 | Boot header; the flash boot shell (a PS-X EXE whose header is at 0x24, loaded at 0x80300000). Its loader (from 0x800) opens `/cdrom/game.dat` when the shell installs from CD |
 | sectors | Files, in 0x800-byte sectors, placed anywhere below 0xFE0000 |
 | 0xFE0000 | `checksum.dat` (8 KB) |
-| 0xFE3C00-0xFE4000 | 0xff padding, free on all five discs: `reseal.py` balances the last block's sum here |
+| 0xFE3C00-0xFE4000 | 0xff padding, free on all six discs: `reseal.py` balances the last block's sum here |
 | 0xFE4000 | The file table |
 
 The file table is a run of 16-byte entries, sorted by hash and ended by an all-zero entry:
@@ -194,7 +196,7 @@ RAM dump taken.
 
 ### Music database records
 
-`data/mdb/aa_mdb.bin` (Korea 2) or `ja_mdb.bin` (3rdMIX, PLUS); stored raw on all five discs.
+`data/mdb/aa_mdb.bin` (Korea 2) or `ja_mdb.bin` (3rdMIX, PLUS), `ua_mdb.bin` (USA), `ea_mdb.bin` (EuroMIX).
 56-byte records, ended by a record whose first byte is 0. The program reads them into a buffer
 (Korea 2 0x1500 bytes = 96 records; PLUS 0x1c00) and counts them in a loop with a `slti` limit;
 the merge moves the buffer to 0x803b8000 (0x1a00 bytes) and sets the limit to 0x75.
@@ -211,16 +213,17 @@ the merge moves the buffer to 0x803b8000 (0x1a00 bytes) and sets the limit to 0x
 | 16 | single ratings: BASIC (low nibble), ANOTHER (high) |
 | 17 | double ratings, the same way |
 | 18 | MANIAC: single (low), double (high) |
-| 20 | sort slot within the mode's wheel |
+| 20 | sort slot within the mode's wheel (signed): it opens on the lowest, and ► goes to the highest and counts down |
 | 21 | a per-build marker on the Korean songs (cleared for added songs) |
 | 24-55 | title, NUL-padded |
 
 Each song also has six flash files, `data/mdb/<code>/<code>` + `.cms` (charts), `.lmp`, `.per`,
 `_cd.cmt`, `_ta.cmt`, `_bk.cmt` (pictures), copied raw with their flags.
 
-The score table is indexed by song number and has 80 slots on Korea 2; the added songs' numbers
-(Korea 2 85-101; PLUS 95-103, plus STRICTLY BUSINESS, which keeps PLUS's number 18) lie past it,
-and the bounds check skips saving their scores. PLUS's score table wasn't measured.
+The score table is indexed by song number and has 80 slots on Korea 2; most added songs' numbers
+(85-107 on Korea 2, 95-107 on PLUS) lie past it, and the bounds check skips saving their scores. The
+exceptions are the EuroMIX songs on free low numbers (73 and 75 on Korea 2; 35, 36, 49 and 53 on PLUS)
+and STRICTLY BUSINESS, which keeps PLUS's number 18. PLUS's score table wasn't measured.
 
 ### Charts (`.cms`)
 
@@ -229,7 +232,7 @@ one chart each. A chart's second word is its type: low byte 0 single, 1 couple, 
 BASIC, 1 ANOTHER, 2 MANIAC, 4 beginner. Steps follow as `{u32 tick, u32 arrows}`, one nibble per
 arrow (left, down, up, right). Only DDR USA and EuroMIX have the beginner chart (0x0400). Without it, 19
 of the 26 EuroMIX chart files that PLUS also has are byte-identical to PLUS's; the other 7 have
-different charts on the two discs.
+different charts on the two discs. The same goes for USA: 15 of its 26 match PLUS's.
 
 ### The ring's mini jackets
 

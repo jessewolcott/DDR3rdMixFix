@@ -8,7 +8,7 @@ behind button codes. So:
 
 1. **STEP STEP REVOLUTION by default.** SSR mode is the good one, and you had to punch in
    ◄◄◄►►►◄► before pressing Start to get it. Now the game **boots straight into SSR**. The original
-   3rdMIX mode is still there behind ◄►◄, and 2ndMIX mode behind ◄◄►►.
+   3rdMIX mode is still there behind ◄►◄.
 2. **The play-style menu always shows.** SINGLE, VERSUS, UNISON and DOUBLE used to need Left+Right
    held while you pressed Start. Now the pop-up **opens on every Start**.
 3. **VIVID arrows by default.** In SSR mode you got FLAT arrows unless you knew the code. Now it's
@@ -20,19 +20,28 @@ behind button codes. So:
    3rd-era discs, plus the 8 that were only on Dancing Stage EuroMIX. That's 25 more for Korea2 and
    18 more for PLUS.
 6. **60 seconds on the song wheel.** Stock, Select Music gave you 15 seconds. With 106 songs on the
-   wheel, that's not enough to find anything. Now it's **60 seconds**, on both games. The little pauses the game already gave you
-   (2 s for each new song you stop on, 3 s of scrolling) are still there.
+   wheel, that's not enough to find anything. Now it's **60 seconds**, on both games. The little
+   pauses the game already gave you (2 s for each new song you stop on, 3 s of scrolling) are still
+   there.
+7. **One wheel, in alphabetical order.** Stock, the 2ndMIX songs hide in a separate 2ndMIX mode. Now **all
+   106 songs are on the wheel the game opens with**, A to Z, on both games. It opens on OH NICK PLEASE NOT SO
+   QUICK; ► goes on through the alphabet and wraps around to A. 2ndMIX mode is gone, and so is the "Press
+   ◄◄►► to play 2ndMIX" prompt on Korea2's title.
 
 ![Korea2 and PLUS with every song, and the omni installer menu](docs/images/all-songs-overview.png)
 
-*Top row, Korea2: La Señorita Virtual (from PLUS) and XANADU (from 3rdMIX) on the wheel, then XANADU
-playing in SSR with VIVID arrows. Bottom row, PLUS: SHOCK (from Korea2) and STRICTLY BUSINESS (back
-from 3rdMIX), then the omni disc's installer menu.*
+*Top row, Korea2: La Señorita Virtual (from PLUS) and XANADU (from 3rdMIX) on the wheel, then I Will
+Survive (from EuroMIX) playing in SSR with VIVID arrows. Bottom row, PLUS: SHOCK (from Korea2) and
+STRICTLY BUSINESS (back from 3rdMIX), then the omni disc's installer menu.*
 
 ![60 seconds on Select Music](docs/images/wheel-timer-60.png)
 
-*60 on the clock with LOVE THIS FEELIN' (from PLUS) on Korea2's wheel, 32 left half a minute later,
-and 60 on PLUS.*
+*60 on the clock as Korea2's wheel opens, 32 left half a minute later, and 60 on PLUS.*
+
+![The eight Dancing Stage EuroMIX songs](docs/images/euromix-songs.png)
+
+*The eight Dancing Stage EuroMIX songs, four shown on Korea2 and four on PLUS. Both games have all
+eight.*
 
 ## The discs
 
@@ -69,9 +78,9 @@ The full walk-through, with the exact file names, what each step prints and how 
 pip install capstone pillow numpy
 
 # 1. Put your discs in Source/ (exact names: docs/getting-started.md):
-#    3rdMIX, Ver.KOREA2 and 3rdMIX PLUS ISOs (Ver.KOREA and USA too, for the song matrix),
-#    your Dancing Stage EuroMIX ISO, your SuperDisc DVD's PSX.EXE in Source/superdisc/, and its IN/3PG + IN/3PC as
-#    Source/work/3rdplus_G.bin + 3rdplus_C.bin
+#    3rdMIX, Ver.KOREA2, 3rdMIX PLUS and Dancing Stage EuroMIX ISOs (Ver.KOREA and USA too, for
+#    the song matrix), your SuperDisc DVD's PSX.EXE in Source/superdisc/, and its IN/3PG + IN/3PC
+#    as Source/work/3rdplus_G.bin + 3rdplus_C.bin
 
 # 2. Merge every song into each game, with the fixes
 python tools/merge3.py k2        # Korea2 -> Source/out/k2
@@ -92,8 +101,8 @@ title still gets you 3rdMIX mode:
 
 ![Stock title vs SSR by default](docs/images/ssr-default-boot.png)
 
-*Left to right: the stock Korea2 title (3rdMIX); the fixed build's title in S.S.R. mode; the same,
-before any code; Select Music in 3rdMIX mode after ◄►◄ on the fixed build.*
+*Left to right: the stock Korea2 title (3rdMIX); the fixed build's title at boot; its Select Music
+in S.S.R. mode, no code entered; the same build in 3rdMIX mode after ◄►◄.*
 
 All four AMD remixes on the wheel with the default characters (stock shows only gentle stress):
 
@@ -108,19 +117,19 @@ only gentle stress.*
 | Added to | Songs | From |
 |---|---|---|
 | Korea2 | IF YOU CAN SAY GOODBYE, GET UP, GET UP AND DANCE, XANADU | 3rdMIX |
-| Korea2 | LOVE, stomp to my beat, TUBTHUMPING (in 2ndMIX mode, as on 3rdMIX) | 3rdMIX |
+| Korea2 | LOVE, stomp to my beat, TUBTHUMPING | 3rdMIX |
 | Korea2 | AFTER THE GAME OF LOVE, BUMBLE BEE, CUTIE CHASER, GIMME GIMME GIMME, HERO (KCP DISCOTIQUE MIX), TRIP MACHINE (luv mix), DROP THE BOMB, think ya better D, LOVE THIS FEELIN', La Senorita Virtual | 3rdMIX PLUS |
 | PLUS | GAGAAI, ROSE, HOGISIM, SHOCK, STARIAN, GYOUNG GO, BEAUTIFUL 21C, GIMME GIMME, MASK TIME | Ver.KOREA2 |
 | Both | So Good, Word Up, MORE THAN THIS '99, Video Killed The Radio Star, Magic Alec Presents Resonance, (Mucho Mambo) Sway, Rushing, I Will Survive | Dancing Stage EuroMIX |
-| PLUS | STRICTLY BUSINESS (PLUS dropped it; it's back, in 2ndMIX mode) | 3rdMIX |
+| PLUS | STRICTLY BUSINESS (PLUS dropped it; it's back) | 3rdMIX |
 
 Making room took more than copying files. Each game's audio table grew to 220 entries and moved to
 free memory, along with the song database and the per-song state. The flash file-table copy got
 bigger, and the new audio goes in a second CD folder. [docs/merge-plan.md](docs/merge-plan.md) has
 every address and why.
 
-One catch: **most of the added songs don't save scores.** They sit past the game's 80-song score table. They
-play fine, the same way Korea2's own Korean songs already worked.
+One catch: **most of the added songs don't save scores.** They sit past the game's 80-song
+score table. They play fine, the same way Korea2's own Korean songs already worked.
 
 ## How I know it works
 
@@ -129,7 +138,7 @@ All in MAME, on the System 573 machine from my DDRShine project:
 - **Korea2**, full install from the disc:
   - the boot check passes and it boots in SSR with VIVID;
   - every added song and all four AMD remixes are on the wheel;
-  - played: La Señorita Virtual, XANADU, TUBTHUMPING (2ndMIX mode) and stock SHOCK. An earlier build
+  - played: La Señorita Virtual, XANADU, TUBTHUMPING and stock SHOCK. An earlier build
     also played DROP THE BOMB, think ya better D, LOVE THIS FEELIN', TRIP MACHINE (luv mix) and
     IF YOU CAN SAY GOODBYE.
 - **PLUS:**
@@ -147,11 +156,15 @@ All in MAME, on the System 573 machine from my DDRShine project:
 
 - **The EuroMIX songs**, on fresh installs of both omni entries:
   - all 8 are on both wheels and start playing with their own art, notes and audio file;
+  - Korea2's SSR wheel and PLUS's opening wheel were each walked all the way round: every added song
+    on them is there with its own jacket;
   - I Will Survive was played start to finish by a script stepping the real chart: a 175/175 full
     combo on Korea2, cleared on PLUS, then the results screen and stage 2.
+- **The one alphabetical wheel:** walked all the way round on both games: 106 songs, in order. Each of the 34
+  former 2ndMIX songs was started on both games, and OH NICK PLEASE NOT SO QUICK plays on both. The first attract-mode demo is the same song as before.
 
 **Not tested yet:**
-- every added song (a sample was played);
+- every added song to the end (a sample was played; one EuroMIX song was finished);
 - DOUBLE charts;
 - a real cabinet.
 
@@ -189,7 +202,7 @@ If you burn one and try it, I'd love to hear how it goes.
 | [docs/fix-vivid.md](docs/fix-vivid.md) | VIVID by default, and what porting it to PLUS/USA would take |
 | [docs/fix-hidden-remixes.md](docs/fix-hidden-remixes.md) | The AMD remixes: the character-pair checks and the song flags |
 | [docs/wheel-timer.md](docs/wheel-timer.md) | The Select Music timer: 15 s in every stock version, the pauses that stretch it, event mode, and the 60 s patch |
-| [docs/versions.md](docs/versions.md) | The five discs compared: engines, the song matrix, what PLUS changed, USA vs Korea2, how the stock images boot |
+| [docs/versions.md](docs/versions.md) | The five discs and EuroMIX compared: engines, the song matrix, what PLUS changed, USA vs Korea2, how the stock images boot |
 | [docs/boot-usa.md](docs/boot-usa.md) | DDR USA (on hold) |
 | [docs/testing.md](docs/testing.md) | The MAME harness, sequence files, the fast flash-write test, and the pitfalls |
 | [CHANGELOG.md](CHANGELOG.md) | What changed, commit by commit |
@@ -201,7 +214,7 @@ Every tool has a docstring with examples; `python <tool> --help` prints it.
 
 | Tool | What it does |
 |---|---|
-| `tools/merge3.py` | The all-songs merge for `k2` or `plus`, then the fixes (`--dry-run`, `--no-fixes`) |
+| `tools/merge3.py` | The all-songs merge for `k2` or `plus`, then the fixes (`--dry-run`, `--no-fixes`, `--stock-wheels`) |
 | `tools/fix3.py` | The fixes alone: `list` finds each fix's sites in every version; `apply --version V [--fix ...] [--seconds N]` |
 | `tools/disc/build3rdfix.py` | Builds the three discs (`--only k2,plus,omni`, `--text-menu`, `--no-chd`, `--stock`) |
 | `tools/disc/makedisc.py` | The installer disc builder underneath it (`build`, `size`, `selftest`) |

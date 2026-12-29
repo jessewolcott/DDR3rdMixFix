@@ -4,9 +4,8 @@ Terms used across these docs, in alphabetical order. Links go to the doc that co
 depth.
 
 **2ndMIX mode.** One of the three game modes on the 3rd-era discs (mode byte 0, green UI): the
-2ndMIX song list. Entered with ◄◄►► on the title screen. Added 2ndMIX songs (LOVE, stomp to my
-beat, TUBTHUMPING on Korea 2; STRICTLY BUSINESS on PLUS) appear only here.
-[fix-ssr-default.md](fix-ssr-default.md)
+2ndMIX song list. Entered with ◄◄►► on the stock title screen (◄◄ on PLUS). Our builds have no 2ndMIX mode:
+its songs are on the main wheel. [merge-plan.md](merge-plan.md#one-alphabetical-wheel-2026-12-28)
 
 **3rdMIX (Asia).** The disc labelled plain "3rdMIX" in `Source/` (version id `3rd`). It is the Asia
 release ("ONLY IN ASIA EXCLUDING JAPAN."), not the Japanese one, and already has S.S.R. and VIVID.
@@ -30,6 +29,9 @@ fix removes that check. [fix-hidden-remixes.md](fix-hidden-remixes.md)
 indexed by the audio numbers in the song records. Grown from 170 (Korea 2) / 184 (PLUS) to 220 by
 the merge. [architecture.md](architecture.md#the-audio-table)
 
+**Beginner chart.** An extra, easier single chart (type 0x0400) in DDR USA's and EuroMIX's `.cms` files.
+The merge drops it, because Korea 2 and PLUS don't know it. [architecture.md](architecture.md#charts-cms)
+
 **BOOT CHECK.** The boot screen where the game checks its hardware and flash. "BOOT CHECK passes"
 in these docs means the game got past it to NOW LOADING and the title.
 
@@ -49,6 +51,9 @@ MAME; burn the ISO.
 3rdMIX (Asia) and Ver.KOREA (ERROR 147), PLUS and USA (ERROR 177) check it at boot; Korea 2 doesn't.
 [architecture.md](architecture.md#checksumdat)
 
+**`.cms`.** A song's chart file: the tempo map, then one chart per difficulty and style.
+[architecture.md](architecture.md#charts-cms)
+
 **crt0.** The program's start-up code, at its entry point. It sets up the global pointer and clears
 BSS before the game's main code runs.
 
@@ -57,6 +62,9 @@ burning tools that want one.
 
 **DA2.** The folder name the merged programs use for the added songs' audio (`/DA2/D0170.DAT`...).
 It only exists in `Source/out/<game>/DA2/`; `makedisc.py` renames it to `3KW` or `3PM` on the disc.
+
+**Dancing Stage EuroMIX, `euro`.** The European 3rd-era release. Only a donor here: the 8 songs no other
+disc has go to both games. [merge-plan.md](merge-plan.md#euromix-songs-2026-12-28)
 
 **DAT, Dnnnn.DAT.** The stand-alone discs' audio folder and files: one encrypted MP3 per file, a
 full song and a preview per song.
@@ -73,7 +81,7 @@ second time, for the graphical menu's "INSTALL MIX?" screen.
 **DIP switch 4.** On the 573: OFF boots from the CD (to run the installer), ON boots from the flash
 (to play). Install with it off, play with it on.
 
-**Donor.** The disc an added song is copied from (3rdMIX (Asia), PLUS or Korea 2).
+**Donor.** The disc an added song is copied from (3rdMIX (Asia), PLUS, Korea 2 or EuroMIX).
 
 **Entry stub.** The small piece of code `merge3.py` appends to the program and makes its entry
 point: it copies the new audio table to low RAM, then jumps to the original entry.
@@ -113,7 +121,7 @@ character) used as the file table's key.
 and a boot shell that checks neither the cassette nor the checksum. One of the two games we build.
 
 **Low RAM.** 0x8000ac00-0x8000e000, below the program's load address, which the game never uses. The
-merge moves the audio table, its state array and the song database buffer there.
+merge moves the audio table and its state array there.
 
 **lui / addiu pair.** How MIPS code forms a 32-bit address: `lui` loads the high half, a following
 `addiu`, load or store adds the signed low half. Moving a table means rewriting both halves of every
@@ -160,6 +168,9 @@ size) and the code. The game program, the boot shell and the installer are all P
 
 **Reseal.** Recomputing `checksum.dat` after a change so the boot check passes.
 
+**Ring, ring jackets.** The ring of small discs around the Select Music screen, drawn from shared picture
+sheets (`data/tim/allcd/`) by song number. [architecture.md](architecture.md#the-rings-mini-jackets)
+
 **S.S.R., SSR, STEP STEP REVOLUTION.** Mode byte 2 (red UI, TOUGH difficulty, its own title logo):
 the mode the `ssr` fix makes the default. Not on PLUS or USA. [fix-ssr-default.md](fix-ssr-default.md)
 
@@ -178,7 +189,8 @@ it 60. [wheel-timer.md](wheel-timer.md)
 **Song code.** The 4- or 5-letter id of a song (`xana` XANADU, `kor7` SHOCK, `bril2`), used in the
 record and the flash file names.
 
-**Sort slot.** A record's position in its mode's wheel order (byte +20).
+**Sort slot.** A record's position in its mode's wheel order (byte +20). The merge sets them all, so the
+wheel is alphabetical. [merge-plan.md](merge-plan.md#one-alphabetical-wheel-2026-12-28)
 
 **State array.** A 16-byte-per-file array in BSS that the audio code keeps next to the audio
 table; it grows and moves with the table.
@@ -196,8 +208,8 @@ The Select Music limit is counted in updates (450 = 15 s, 1800 = 60 s).
 **Ver.KOREA, k1.** 3rdMIX Ver.KOREA: the same engine as Korea 2 with 72 songs. Its sites are
 found by `fix3.py`, but it isn't built (it needs its cassette).
 
-**Version ids.** The short names the tools use: `3rd`, `k1`, `k2`, `plus`, `usa`
-(`tools/versions.py`).
+**Version ids.** The short names the tools use: `3rd`, `k1`, `k2`, `plus`, `usa`,
+`euro` (`tools/versions.py`).
 
 **VIVID.** The bright arrow skin S.S.R. mode can use. The `vivid` fix makes it the default in
 S.S.R. mode. PLUS and USA don't have it. [fix-vivid.md](fix-vivid.md)

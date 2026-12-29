@@ -8,8 +8,8 @@ What is known about USA, for when it's picked up again on a cabinet that has its
 
 * It is a different engine from Korea 2 (about 64% shared code), closest to 3rdMIX PLUS. It has no
   S.S.R., VIVID, mode codes or PC card ([versions.md](versions.md)).
-* It has 26 of the 98 songs. Its flash has about 4.97 MB free, and the 72 missing songs need about
-  4.4 MB. Its charts are a newer format, so the older mixes' charts may need converting
+* It has 26 of the 106 songs. Its flash has about 4.97 MB free, and the 80 missing songs need about
+  4.9 MB. Its charts are the same format as the other discs' plus a beginner chart
   ([merge-plan.md](merge-plan.md#ddr-usa-on-hold)).
 * The play-style pop-up and timer fixes are found in USA's program (`tools/fix3.py list`;
   [address-reference.md](address-reference.md)).

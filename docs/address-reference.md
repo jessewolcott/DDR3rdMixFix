@@ -163,6 +163,8 @@ From `Source/out/k2/merge.txt`.
 | file-table loader: entry limit at 0x80027e44 | `sltiu 0x400` | 0x800 |
 | entry point | 0x80017b14 | stub at 0x800d4d70 (copies 3440 B from 0x800d4000 to 0x8000ac00, then `j 0x80017b14`) |
 | program size | 0xc4800 B | 0xc5800 B |
+| ◄◄►► title code's mode byte at 0x8001084b | 0 (2ndMIX) | 2 (S.S.R.) |
+| 3rdMIX title prompt "Press ◄◄►► to play 2ndMIX", branch at 0x80062a78 | `14620021` bne | `10000021` b (never drawn) |
 | disc sheets loaded: state limit at 0x80021340, loop limit at 0x80022be4 | 8, 5 | 9, 6 |
 | flash files | 934 | 1079 (1.60 MB free below the checksum; 25 × 6 = 150 song files and two disc sheets, one of them new, written, but stock Korea 2 already held XANADU's six files with no record, so they are replaced) |
 
@@ -194,6 +196,7 @@ From `Source/out/plus_dvd/merge.txt` (the SuperDisc DVD's PLUS image).
 | file-table loader: sector count at 0x80027d68, entry limit at 0x80027db4 | 8, 0x400 | 16, 0x800 |
 | entry point | 0x80017b58 | stub at 0x800d5490 (copies 3216 B from 0x800d4800 to 0x8000ac00, then `j 0x80017b58`) |
 | program size | 0xc5000 B | 0xc6000 B |
+| ◄◄ title code's mode byte at 0x80010849 | 0 (2ndMIX) | 2 (PLUS set) |
 | flash files | 973 | 1075 (1.68 MB free; STRICTLY BUSINESS's six files were already there and are replaced) |
 
 The repointed lui pairs are listed in `Source/out/plus_dvd/merge.txt` (same kinds as Korea 2).

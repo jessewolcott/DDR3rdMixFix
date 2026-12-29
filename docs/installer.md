@@ -281,8 +281,8 @@ Setup:
 * The graphical menu's "INSTALL MIX?" confirm screen needs `DDRS_CONFIRM=1` (set it in the
   environment for `mame3.py install`; `tools/disc/mametest.py` sets it itself).
 
-Screenshots: `Source/review/3rd_allsongs/` and, for the 60 s timer builds,
-`Source/review/wheel-timer-60/` (git-ignored).
+Screenshots (git-ignored): `Source/review/3rd_allsongs/`; for the 60 s timer builds,
+`Source/review/wheel-timer-60/`; for the 106-song build, `Source/review/euromix/`.
 
 | Disc, entry | Install | Boot | Seen |
 |---|---|---|---|
@@ -293,6 +293,12 @@ Screenshots: `Source/review/3rd_allsongs/` and, for the 60 s timer builds,
 | `DDR3rdKorea2Fix`, 60 s timer build (fresh install) | all chips OK | as above | SSR title, play-style pop-up, VIVID; Select Music shows 60 and times out 62.2 s after it opens, then SHOCK plays; LOVE THIS FEELIN', XANADU and all four AMD remixes on the wheel |
 | `DDR3rdPlusFix`, 60 s timer build (fresh install) | all chips OK | as above | Select Music shows 60, times out at 62.2 s, BUMBLE BEE plays |
 | `DDR3rdMixOmni` entry 1 (PLUS), 60 s timer build | all chips OK | as above | Select Music shows 60 |
+| `DDR3rdMixOmni`, entry 0 (Korea2), 106-song build (fresh install) | all chips OK | as above | whole S.S.R. wheel walked (72 songs), ring jackets right; all 8 EuroMIX songs start; I Will Survive played to the end; XANADU plays |
+| `DDR3rdMixOmni`, entry 1 (PLUS), 106-song build (fresh install) | all chips OK | as above | whole opening wheel walked (38 songs), ring jackets right; all 8 EuroMIX songs start; I Will Survive cleared; SHOCK plays |
+| `DDR3rdMixOmni`, both entries, one alphabetical wheel (fresh install) | all chips OK | as above | open on OH NICK PLEASE NOT SO QUICK; the wheel walks and song starts were on the same images written over an earlier install |
+
+For the 106-song build, some of the song starts were on the same images written over an earlier install.
+The two single-game discs of that build weren't installed; their images are identical to omni's.
 
 Earlier stock-song builds also showed the play-style pop-up with nothing held, on both games.
 

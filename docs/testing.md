@@ -102,6 +102,12 @@ watch is logged to `<run>/mame.log` as `ddr3: ...` lines.
 Korea 2 timings with the harness: title ~112 s (first Start), mode codes on the title between the
 two Starts, select music ~123 s, gameplay ~139 s.
 
+There is now one alphabetical wheel, so sequence files made for an earlier build land on different songs.
+`merge.txt` lists each wheel in ► order from the opening song: count the presses there.
+
+`python tools/lib/cmschart.py` checks the chart reader on your discs: it takes the beginner chart out of
+EuroMIX's files and compares them with PLUS's (19 of 26 identical).
+
 Useful Korea 2 addresses: scene 0x800d5ab0 (u16), mode 0x800d5abc, P1 state 0x800d5acc,
 P1 options 0x800d5afc, chosen character pair 0x800d5abd, Select Music counter 0x800d5aa4. More in
 [address-reference.md](address-reference.md#useful-ram-addresses-korea-2).

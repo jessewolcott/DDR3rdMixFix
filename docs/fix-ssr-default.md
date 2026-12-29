@@ -18,6 +18,9 @@ The build applies this fix for you (`tools/merge3.py`, see [getting-started.md](
   stores the mode at 0x8001d620 (`sb v0,0xc(s0)`).
 * Because the ◄►◄ code already sets mode 1, no new code is needed: after the patch ◄►◄ is the
   "original mode" code, ◄◄►► still gives 2ndMIX and ◄◄◄►►►◄► still gives S.S.R.
+  That is this fix on its own. The merged build has no 2ndMIX mode: there ◄◄►► gives S.S.R. too, and
+  the title prompt is gone:
+  [merge-plan.md](merge-plan.md#one-alphabetical-wheel-2026-12-28).
 
 ## The patch
 
@@ -45,8 +48,8 @@ The same six sites are found by pattern in the other versions (`tools/fix3.py li
 ![Stock title vs S.S.R. by default](images/ssr-default-boot.png)
 
 *Left to right: stock Korea 2's title (3rdMIX mode); the fixed build's title, in S.S.R. mode from
-boot; the same screen before any code is entered; Select Music in 3rdMIX mode (blue) after ◄►◄ on
-the fixed build.*
+boot; its Select Music with no code entered (red, S.S.R.); Select Music in 3rdMIX mode (blue) after
+◄►◄. Taken on the current 106-song build.*
 
 
 * Mode byte is 2 from boot; title shows the STEP STEP SSR REVOLUTION logo; select music is red

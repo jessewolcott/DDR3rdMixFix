@@ -17,6 +17,7 @@ Contents:
 - [Which disc should I burn?](#which-disc-should-i-burn)
 - [Can I switch games on the omni disc?](#can-i-switch-games-on-the-omni-disc)
 - [Why are the added songs in a second folder?](#why-are-the-added-songs-in-a-second-folder)
+- [What order are the songs in?](#what-order-are-the-songs-in)
 - [Have all the added songs been played?](#have-all-the-added-songs-been-played)
 - [Can I add songs from other mixes?](#can-i-add-songs-from-other-mixes)
 - [Is any Konami data in this repo?](#is-any-konami-data-in-this-repo)
@@ -105,8 +106,8 @@ Edit the fix list in `tools/merge3.py` `main()` (`{"k2": ["ssr", "style", "vivid
 
 In game, no rebuild needed:
 
-- **3rdMIX mode:** ◄►◄ on the menu buttons at the title screen, before the second Start. ◄◄►►
-  still gives 2ndMIX. ([fix-ssr-default.md](fix-ssr-default.md))
+- **3rdMIX mode:** ◄►◄ on the menu buttons at the title screen, before the second Start. There is
+  no 2ndMIX mode any more: its songs are on the main wheel. ([fix-ssr-default.md](fix-ssr-default.md))
 - **FLAT arrows in S.S.R. mode:** enter the VIVID code (◄►◄◄►►◄►) on Select Music; it toggles the
   same bit back. ([fix-vivid.md](fix-vivid.md))
 - **The play-style pop-up:** it has its own timer and defaults to SINGLE, so pressing Start twice
@@ -147,18 +148,31 @@ Korea2 reads at most 4 sectors of a CD folder, about 180 files. Its stock folder
 game's added audio goes in its own second folder (`3KW` for Korea2, `3PM` for PLUS).
 ([architecture.md](architecture.md#cd-folders))
 
+## What order are the songs in?
+
+Alphabetical, all 106 on one wheel, opening on OH NICK PLEASE NOT SO QUICK. (PLUS's 3rdMIX mode, ►►► on the
+title, still lists only its own 38.) For Konami's order and modes, 2ndMIX mode included, with the added songs at
+the end, build with `merge3.py --stock-wheels`.
+To open on another song, change `START` in `tools/lib/wheelorder.py`.
+([merge-plan.md](merge-plan.md#one-alphabetical-wheel-2026-12-28))
+
 ## Have all the added songs been played?
 
-No, a sample of each kind: on Korea2, La Señorita Virtual, XANADU, TUBTHUMPING (2ndMIX mode), DROP
+No, a sample of each kind: on Korea2, La Señorita Virtual, XANADU, TUBTHUMPING, DROP
 THE BOMB, think ya better D, LOVE THIS FEELIN', TRIP MACHINE (luv mix) and IF YOU CAN SAY GOODBYE;
-on PLUS, SHOCK, ROSE, STRICTLY BUSINESS and LUV TO ME (AMD MIX). Every added song shows on the wheel.
+on PLUS, SHOCK, ROSE, STRICTLY BUSINESS and LUV TO ME (AMD MIX). All eight EuroMIX songs start on both
+games, and I Will Survive was played to the end on both. Every added song shows on the wheel.
 DOUBLE charts weren't played. ([merge-plan.md](merge-plan.md#verified-in-mame))
 
 ## Can I add songs from other mixes?
 
-Not with these tools. `merge3.py` copies songs between 3rd-era discs, whose chart and file formats
-match. Songs from later mixes would need their charts and pictures converted first, which nothing here
-does.
+Only from mixes built on the 3rd-era engine. `merge3.py` copies songs between discs whose chart and file
+formats match, which is how the Dancing Stage EuroMIX songs came over (its charts only needed their extra
+beginner chart taken out). Songs from later mixes would need their charts and pictures converted first,
+which nothing here does.
+
+There's also hardly any room left: the ring's jacket sheets stop at song number 107, and each game has one
+free number. ([merge-plan.md](merge-plan.md#euromix-songs-2026-12-28))
 
 ## Is any Konami data in this repo?
 
