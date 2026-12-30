@@ -2,6 +2,8 @@
 
 I fixed things that annoyed me about DDR 3rdMIX.
 
+> This has been tested on a real machine, and we found no issues. For any bugs or graphical inconsistencies, or feature requests, please use Github's Issues Tracker
+
 3rdMIX came in five flavours: 3rdMIX, Ver.KOREA, Ver.KOREA2, 3rdMIX PLUS and DDR USA. Every one of
 them is missing songs the others have, and the best one (Ver.KOREA2) hides its best features
 behind button codes. So:
