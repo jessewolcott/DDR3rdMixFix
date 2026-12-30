@@ -189,7 +189,7 @@ Screenshots are in `Source/review/3rd_allsongs/`.
 
 Not checked:
 * every added song on both games (a sample of each kind was played);
-* DOUBLE charts;
+* DOUBLE charts (two songs started since: [One alphabetical wheel](#one-alphabetical-wheel-2026-12-28));
 * a full install of the single PLUS disc (PLUS's full install was tested from the omni disc,
   which carries the same images).
 
@@ -240,7 +240,7 @@ Before the wheels were sorted, Korea 2's S.S.R. wheel (72 songs) and PLUS's open
 every added song on them is there with its own title, jacket and ring disc, and so are the four AMD
 remixes. Contact sheets: `Source/review/euromix/`.
 
-Not checked: the other seven songs to their end, DOUBLE charts, a real cabinet.
+Not checked: the other seven songs to their end, DOUBLE charts.
 
 ## One alphabetical wheel (2026-12-28)
 
@@ -273,7 +273,9 @@ Konami's order instead, with the added songs at the end.
 * The opening song is OH NICK PLEASE NOT SO QUICK (`START`). The wheel is a ring, so the alphabet just starts there.
 
 Verified in MAME: the 106-song wheel walked all the way round on both games, in order; each of the 34 former 2ndMIX
-songs started on both games; BRILLIANT 2U (Orchestra) and PARANOiA also in DOUBLE and VERSUS; the title codes and titles. Both omni entries were also installed fresh.
+songs started on both games; BRILLIANT 2U (Orchestra) and PARANOiA also in DOUBLE and
+VERSUS; the title codes and titles. Both omni entries were also installed fresh: the flash and PC card match the
+copies used for the other tests, both open on OH NICK, and the attract demos run.
 Contact sheets: `Source/review/euromix/one_*.png`.
 
 ## DDR USA (on hold)

@@ -140,7 +140,8 @@ python tools/merge3.py plus      # -> Source/out/plus_dvd/
 ```
 
 Add `--dry-run` first if you want to see the plan without writing anything. Each run prints one
-line per added song, then every program change, then the fixes. The last lines should be:
+line per added song, each wheel's songs in ► order (the 2ndMIX one is empty), then every program change,
+then the fixes. The last lines should be:
 
 ```
 flash: 1079 files, 1.60 MB free below the checksum
@@ -178,24 +179,23 @@ Expected (paths shortened):
 == DDR3rdKorea2Fix
  0 3rdMIX KOREA2 FIX            /cdrom/IN/3KG /cdrom/IN/3KC
    k2: folders {'3KV': 170, '3KW': 50}; /DAT/ -> /3KV/ x170; /DA2/ -> /3KW/ x50; game.dat -> IN/3KG x1, /CARD.DAT -> IN/3KC x1; checksum.dat resealed; 220 literal CD paths, all on the disc
-wrote ...\DDR3rdKorea2Fix.iso (226.1 MB) and ...\DDR3rdKorea2Fix.chd
+wrote ...\DDR3rdKorea2Fix.iso (225.6 MB) and ...\DDR3rdKorea2Fix.chd
 fits: CD-R 74 min (650 MB), CD-R 80 min (700 MB), CD-R 90 min (800 MB), CD-R 99 min (870 MB), DVD-R single layer (4.7 GB)
 == DDR3rdPlusFix
  0 3rdMIX PLUS FIX              /cdrom/IN/3PG /cdrom/IN/3PC
    plus: folders {'3PL': 184, '3PM': 36}; /DAT/ -> /3PL/ x184 (already); /DA2/ -> /3PM/ x36; ; checksum.dat resealed; 220 literal CD paths, all on the disc
-wrote ...\DDR3rdPlusFix.iso (226.1 MB) and ...\DDR3rdPlusFix.chd
+wrote ...\DDR3rdPlusFix.iso (225.6 MB) and ...\DDR3rdPlusFix.chd
 ...
 == DDR3rdMixOmni
  0 3rdMIX KOREA2 FIX            /cdrom/IN/3KG /cdrom/IN/3KC
  1 3rdMIX PLUS FIX              /cdrom/IN/3PG /cdrom/IN/3PC
    ...
-wrote ...\DDR3rdMixOmni.iso (374.5 MB) and ...\DDR3rdMixOmni.chd
+wrote ...\DDR3rdMixOmni.iso (374.1 MB) and ...\DDR3rdMixOmni.chd
 ```
 
 The counts are doubled (`x340`, not 170) because the merged image still holds the old copy of the
 program in free flash space; see [architecture.md](architecture.md#the-flash-filesystem). The
-first build takes longer: it encodes the menu's background video once and caches it in
-`Source/work/menu-video-<budget>.bin`.
+menu draws its own background, so there's no video to encode.
 
 Each disc lands in `Source/out/discs/<name>/`:
 
@@ -233,11 +233,14 @@ COMPLETE; the boot shows BOOT CHECK, then NOW LOADING, then the title (the S.S.R
 
 1. Burn `Source/out/discs/<name>/<name>.iso` to a CD-R as a plain data disc (ISO 9660, Mode 1, one
    session). Slower burns are kinder to old 573 drives.
-2. On the cabinet: **DIP switch 4 OFF**, disc in, power on. The menu lists the disc's games.
+2. On the cabinet: **DIP switch 4 OFF**, disc in, power on. The menu opens on BOOT INSTALLED, then lists
+   the disc's games and TEST MODE.
 3. Pick a game with the 1P menu buttons, press **1P START**, then 1P START again on "INSTALL MIX?".
    Every chip shows OK, then INSTALLATION COMPLETE.
 4. **DIP switch 4 ON**, power cycle, and **hold TEST while it boots** (first boot only).
 5. **Leave the disc in.** The game reads its songs from it.
+
+After that first boot you can set DIP 4 back to OFF and leave it there: BOOT INSTALLED on the menu starts the installed game.
 
 [installer.md](installer.md#burn-and-install-on-a-cabinet) has the full procedure and what you
 need on the cabinet (a 32 MB PC card in slot 2, the digital I/O board, a CD drive).

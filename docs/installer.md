@@ -9,9 +9,9 @@ Three discs, built by one command (`tools/disc/build3rdfix.py`):
 
 | Disc | Installs | Preset | Size | Media |
 |---|---|---|---|---|
-| `DDR3rdKorea2Fix` | 3rdMIX Ver.KOREA2: all 106 songs + fixes | `k2` | 226.1 MB | CD-R |
-| `DDR3rdPlusFix` | 3rdMIX PLUS: all 106 songs + fixes | `plus` | 226.1 MB | CD-R |
-| `DDR3rdMixOmni` ("3rd mix omni") | both; pick one from the menu | `omni` | 374.5 MB | CD-R |
+| `DDR3rdKorea2Fix` | 3rdMIX Ver.KOREA2: all 106 songs + fixes | `k2` | 225.6 MB | CD-R |
+| `DDR3rdPlusFix` | 3rdMIX PLUS: all 106 songs + fixes | `plus` | 225.6 MB | CD-R |
+| `DDR3rdMixOmni` ("3rd mix omni") | both; pick one from the menu | `omni` | 374.1 MB | CD-R |
 
 What each game gets:
 
@@ -100,7 +100,7 @@ Other options:
 * `--game k2 --game plus`: pick or reorder entries instead of using `--preset`.
 * `--title GAME=TEXT`: the menu title.
 * `--text-menu`: the plain text menu.
-* `--video FILE|none`: the menu background.
+* `--video FILE|chevrons`: a video behind the menu instead of the sunburst.
 * `--no-chd`: skip the `.chd`.
 
 ## What's on the discs
@@ -133,6 +133,14 @@ it (worked out in DDRShine, `H:\Github\DDRShine\docs\superdisc.md`). Each menu e
 * writes the onboard flash and the PC card;
 * verifies them;
 * asks you to flip DIP 4 ON, restart and hold TEST.
+
+The graphical menu adds two entries of its own: BOOT INSTALLED (first, selected at start) and TEST MODE (last).
+
+BOOT INSTALLED starts the game's boot shell from the flash with DIP 4 still off. The 3rd-era shell reads DIP 4
+itself: off means "started from the CD", so it stopped at `ERROR 140 File not found. FILE=/cdrom/game.dat`.
+`merge3.py` removes that check (`tools/lib/bootshell.py`; Korea 2 0x8030c644, PLUS 0x8030d620). It changes nothing
+for a normal boot, because the BIOS only starts the flash with DIP 4 on. Discs built with `--stock` or
+`--no-fixes` images still show the error.
 
 The builder changes four things:
 
@@ -221,9 +229,9 @@ Sectors are 2048 bytes.
 
 | Disc | Built | Fits |
 |---|---|---|
-| `DDR3rdKorea2Fix` (all songs) | 226.1 MB | every CD-R |
-| `DDR3rdPlusFix` (all songs) | 226.1 MB | every CD-R |
-| `DDR3rdMixOmni` (both, all songs) | 374.5 MB | every CD-R; about 305 MB spare on a 74-minute disc |
+| `DDR3rdKorea2Fix` (all songs) | 225.6 MB | every CD-R |
+| `DDR3rdPlusFix` (all songs) | 225.6 MB | every CD-R |
+| `DDR3rdMixOmni` (both, all songs) | 374.1 MB | every CD-R; about 305 MB spare on a 74-minute disc |
 
 Each image is 16.8 MB, and each game carries two. The added audio is about 1.7 MB per song: two
 `D####.DAT` files, the full song and the preview.
@@ -258,13 +266,17 @@ No cassette is needed. The SuperDisc installer doesn't check for one, and Korea2
 PLUS image boot without one.
 
 1. Burn the `.iso` to a CD-R as plain data (ISO 9660, Mode 1, one session), slowly.
-2. Set **DIP switch 4 OFF**, insert the disc and power on. The menu shows the disc's games: one on
-   the single-game discs, two on the omni disc.
+2. Set **DIP switch 4 OFF**, insert the disc and power on. The menu opens on BOOT INSTALLED,
+   then shows the disc's games (one on the single-game discs, two on the omni disc) and TEST MODE.
 3. Pick a game with the 1P left/right buttons and press **1P START**, then 1P START again on
    "INSTALL MIX?". Each chip shows OK, then INSTALLATION COMPLETE.
 4. Flip **DIP switch 4 ON**, restart, and **hold TEST while it boots** (Korea2 shows "RTC DATA
    INITIALIZE. PLEASE RELEASE TEST BUTTON").
 5. Leave the disc in. The game loads its songs from its folders ("NOW LOADING...").
+
+After that first boot you can set DIP 4 back to OFF and leave it there: the disc's menu comes up at power-on, and 1P START on
+**BOOT INSTALLED** starts the installed game. **TEST MODE** checks the cabinet's sound, pads and lamps
+([k573tools' README](../lib/k573tools/README.md#test-mode)).
 
 To switch games on the omni disc, set DIP 4 OFF and install the other entry. After a game is
 installed, either its single-game disc or the omni disc works as its song disc, because each game
@@ -295,10 +307,12 @@ Screenshots (git-ignored): `Source/review/3rd_allsongs/`; for the 60 s timer bui
 | `DDR3rdMixOmni` entry 1 (PLUS), 60 s timer build | all chips OK | as above | Select Music shows 60 |
 | `DDR3rdMixOmni`, entry 0 (Korea2), 106-song build (fresh install) | all chips OK | as above | whole S.S.R. wheel walked (72 songs), ring jackets right; all 8 EuroMIX songs start; I Will Survive played to the end; XANADU plays |
 | `DDR3rdMixOmni`, entry 1 (PLUS), 106-song build (fresh install) | all chips OK | as above | whole opening wheel walked (38 songs), ring jackets right; all 8 EuroMIX songs start; I Will Survive cleared; SHOCK plays |
-| `DDR3rdMixOmni`, both entries, one alphabetical wheel (fresh install) | all chips OK | as above | open on OH NICK PLEASE NOT SO QUICK; the wheel walks and song starts were on the same images written over an earlier install |
+| `DDR3rdMixOmni`, both entries, one alphabetical wheel (fresh install) | all chips OK | as above | open on OH NICK PLEASE NOT SO QUICK; attract demos run; the wheel walks and song starts were on the same images written over an earlier install |
+| All three discs, all four entries, k573tools `cad3f52` menu and the BOOT INSTALLED change (fresh installs, 2026-12-30) | all chips OK | as above | PARANOiA plays after a normal boot on both games; BOOT INSTALLED (DIP 4 off) reaches the title and attract loop on both |
 
 For the 106-song build, some of the song starts were on the same images written over an earlier install.
-The two single-game discs of that build weren't installed; their images are identical to omni's.
+The two single-game discs of that build weren't installed. In the 2026-12-30 build they were, and the flash and PC
+card come out identical to omni's.
 
 Earlier stock-song builds also showed the play-style pop-up with nothing held, on both games.
 
@@ -317,7 +331,7 @@ after cloning); the games, presets and patches for the 3rd discs live here.
 
 ## Open questions
 
-- **Real hardware:** burned CD-R, drive speed, and the graphical menu on a real 573. Every check
-  so far is in MAME. `--text-menu` is the fallback.
+- **Real hardware:** tested on a real machine with no issues found. The 2026-12-30 build (BOOT INSTALLED) has only
+  run in MAME. `--text-menu` is the fallback if the graphical menu gives trouble.
 - **Cassettes on a real cabinet:** Korea2 and the DVD's PLUS image boot without one in MAME. A
   real cabinet with some other cassette fitted hasn't been tried.

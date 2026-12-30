@@ -84,6 +84,7 @@ Side tools: `tools/songmatrix.py` (the cross-version song matrix in [versions.md
 | `mips.py` | `Prog` (a PS-X EXE: words, address/offset maths, `refs`, `calls`, `func_start`), disassembly via capstone, `find_gp` | this repo |
 | `cmschart.py` | Splits a chart file (`.cms`) into its charts and drops EuroMIX's beginner chart; run it for a self-test | this repo |
 | `ringcd.py` | The mini jackets on the Select Music ring (`data/tim/allcd/`): read, write, add a sheet, raise the program's sheet count | this repo |
+| `bootshell.py` | Stops the boot shell checking DIP switch 4, so the menu's BOOT INSTALLED works | this repo |
 | `onewheel.py` | Puts every song in the main mode and retires 2ndMIX mode (its title code, Korea 2's title prompt) | this repo |
 | `wheelorder.py` | The alphabetical Select Music wheel: a new sort slot for every song; run it for a self-test | this repo |
 | `reloc.py` | Repoints every lui/low-half pair that addresses a moved block | this repo |

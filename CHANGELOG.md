@@ -3,6 +3,14 @@
 Dates are 2026-12-26 (the first release was built in one day) unless given. Newest first. Commit hashes are this
 repo's.
 
+## 2026-12-30: BOOT INSTALLED works
+
+- The installer menu (k573tools `cad3f52`) opens on BOOT INSTALLED, has a TEST MODE and a new look.
+- `tools/lib/bootshell.py`: BOOT INSTALLED stopped at ERROR 140 on both games, because their boot shell checks DIP
+  switch 4 itself. `merge3.py` removes that check.
+- `tools/mame3.py`: `install` counts the menu's new entries.
+- Docs: tested on a real machine; FAQ on 2ndMIX mode and memory card scores; menu picture retaken.
+
 ## 2026-12-28: one alphabetical song wheel
 
 - `tools/lib/onewheel.py`: all 106 songs are on the main wheel of both games. 2ndMIX mode is gone, with its title

@@ -347,4 +347,4 @@ Screenshots (`Source/review/wheel-timer-60/`):
 To build with another length, see [faq.md](faq.md#how-do-i-change-the-song-wheel-timer).
 
 Not tested with the patch: event mode, Start partway through (it sets the counter to the new limit,
-the same path as time up), later stages, and a real cabinet.
+the same path as time up), and later stages.

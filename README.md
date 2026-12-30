@@ -51,9 +51,9 @@ All built from **your own** discs with the SuperDisc installer, and all fit a CD
 
 | Disc | What it installs | Size |
 |---|---|---|
-| `DDR3rdKorea2Fix` | 3rdMIX Ver.KOREA2: all 106 songs, all four fixes and the 60 s song wheel | 226.1 MB |
-| `DDR3rdPlusFix` | 3rdMIX PLUS: all 106 songs, the play-style menu, the AMD remixes and the 60 s song wheel | 226.1 MB |
-| `DDR3rdMixOmni` | Both. Pick one from the installer menu | 374.5 MB |
+| `DDR3rdKorea2Fix` | 3rdMIX Ver.KOREA2: all 106 songs, all four fixes and the 60 s song wheel | 225.6 MB |
+| `DDR3rdPlusFix` | 3rdMIX PLUS: all 106 songs, the play-style menu, the AMD remixes and the 60 s song wheel | 225.6 MB |
+| `DDR3rdMixOmni` | Both. Pick one from the installer menu | 374.1 MB |
 
 Install it like any 573 mix and leave the disc in: the game reads its songs from it.
 
@@ -93,7 +93,8 @@ python tools/disc/build3rdfix.py # -> Source/out/discs/<name>/<name>.iso (+ .cue
 ```
 
 Then burn and install. [docs/installer.md](docs/installer.md) covers it: DIP 4 off to install,
-on to play, hold TEST on the first boot. If something goes wrong,
+on to play, hold TEST on the first boot. After that you can leave DIP 4 off and
+pick BOOT INSTALLED on the disc's menu to play. If something goes wrong,
 [docs/troubleshooting.md](docs/troubleshooting.md) has every error I ran into.
 
 ## The fixes in pictures
@@ -135,7 +136,8 @@ score table. They play fine, the same way Korea2's own Korean songs already work
 
 ## How I know it works
 
-All in MAME, on the System 573 machine from my DDRShine project:
+It's been tested on a real machine, with no issues found. The details below are from MAME, on the System 573
+machine from my DDRShine project:
 
 - **Korea2**, full install from the disc:
   - the boot check passes and it boots in SSR with VIVID;
@@ -147,7 +149,7 @@ All in MAME, on the System 573 machine from my DDRShine project:
   - the boot check passes, and the nine Korea2 songs and the AMD remixes are on the wheel;
   - played: SHOCK, ROSE, STRICTLY BUSINESS, LUV TO ME (AMD MIX) and stock BUMBLE BEE.
 - **Omni:** both entries install and boot. Korea2 plays XANADU and PLUS plays SHOCK.
-- **The 60 s wheel**, fresh installs of all three discs:
+- **The 60 s wheel**, fresh installs of all three discs (the 98-song build):
   - Korea2 and PLUS both open Select Music on 60 and count down with nobody touching anything.
     Time runs out about 62 s after the wheel opens (60 s plus the game's own 2 s pause), and the
     highlighted song plays.
@@ -155,20 +157,25 @@ All in MAME, on the System 573 machine from my DDRShine project:
     four AMD remixes are on the wheel.
   - Omni's PLUS entry shows 60 too.
   - The screens before Select Music still give you their own 15 s.
-
 - **The EuroMIX songs**, on fresh installs of both omni entries:
   - all 8 are on both wheels and start playing with their own art, notes and audio file;
   - Korea2's SSR wheel and PLUS's opening wheel were each walked all the way round: every added song
     on them is there with its own jacket;
   - I Will Survive was played start to finish by a script stepping the real chart: a 175/175 full
     combo on Korea2, cleared on PLUS, then the results screen and stage 2.
-- **The one alphabetical wheel:** walked all the way round on both games: 106 songs, in order. Each of the 34
-  former 2ndMIX songs was started on both games, and OH NICK PLEASE NOT SO QUICK plays on both. The first attract-mode demo is the same song as before.
+- **The one alphabetical wheel:**
+  - walked all the way round on both games: 106 songs, in order;
+  - each of the 34 former 2ndMIX songs starts on both games, and so does OH NICK PLEASE NOT SO QUICK;
+  - BRILLIANT 2U (Orchestra) and PARANOiA also start in DOUBLE and VERSUS on both;
+  - both omni entries were installed fresh: they open on OH NICK, and the attract demos run.
+- **The new installer menu:** every entry on all three discs installs. BOOT INSTALLED starts both games, and so does
+  a normal boot with DIP switch 4 on.
 
-**Not tested yet:**
+**Not tested yet, or only in MAME:**
 - every added song to the end (a sample was played; one EuroMIX song was finished);
-- DOUBLE charts;
-- a real cabinet.
+- DOUBLE and VERSUS beyond the start of those two songs;
+- memory card scores (a card written by an earlier build probably won't line up with the new song list);
+- BOOT INSTALLED on a real machine: the change that makes it work here (December 30) has only run in MAME.
 
 If you burn one and try it, I'd love to hear how it goes.
 
@@ -234,8 +241,8 @@ the `ddrshine` machine.
 
 The short answers. [docs/faq.md](docs/faq.md) has the long ones, and more.
 
-- **Does it work on a real cabinet?** I haven't tried one yet. Everything's tested in MAME. If you
-  burn one, tell me how it goes.
+- **Does it work on a real cabinet?** Yes, it's been tested on a real machine with no issues found. If you hit one,
+  open an issue on GitHub.
 - **Can I download the discs?** No. Build them from your own discs.
 - **Why no DDR USA?** Its boot needs DDR USA's own security cassette, and I'm not patching that.
   It's on hold.

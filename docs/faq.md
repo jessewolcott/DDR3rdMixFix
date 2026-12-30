@@ -18,6 +18,8 @@ Contents:
 - [Can I switch games on the omni disc?](#can-i-switch-games-on-the-omni-disc)
 - [Why are the added songs in a second folder?](#why-are-the-added-songs-in-a-second-folder)
 - [What order are the songs in?](#what-order-are-the-songs-in)
+- [Where did 2ndMIX mode go?](#where-did-2ndmix-mode-go)
+- [Will my memory card scores survive a new build?](#will-my-memory-card-scores-survive-a-new-build)
 - [Have all the added songs been played?](#have-all-the-added-songs-been-played)
 - [Can I add songs from other mixes?](#can-i-add-songs-from-other-mixes)
 - [Is any Konami data in this repo?](#is-any-konami-data-in-this-repo)
@@ -25,12 +27,11 @@ Contents:
 
 ## Does it work on a real cabinet?
 
-Not tested yet. Every check so far is in MAME, on DDRShine's `ddrshine` machine (a 573 with the
-digital I/O board, a 32 MB PC card and no cassette). The discs are built the way the SuperDisc DVD
-is built, with the SuperDisc's own installer, so there's good reason to expect them to work, but
-burned CD-Rs, real drives and the graphical menu on real hardware are unproven. If the graphical
-menu gives trouble, rebuild with `python tools/disc/build3rdfix.py --text-menu`. Reports are
-welcome. ([installer.md](installer.md#open-questions))
+Yes. It's been tested on a real machine, with no issues found. The detailed checks in these docs are from MAME, on
+DDRShine's `ddrshine` machine (a 573 with the digital I/O board, a 32 MB PC card and no cassette). BOOT INSTALLED on
+the disc's menu needed a change on December 30 that has only run in MAME so far. If the graphical menu gives
+trouble, rebuild with `python tools/disc/build3rdfix.py --text-menu`. Please report problems on GitHub's issue
+tracker. ([installer.md](installer.md#open-questions))
 
 ## What do I need on the cabinet?
 
@@ -133,7 +134,7 @@ while you play ("NOW LOADING..."), the same as the stock games.
 | PLUS's look and modes | `DDR3rdPlusFix` |
 | Both, switchable | `DDR3rdMixOmni` |
 
-All three fit a 74-minute CD-R (226.1 MB, 226.1 MB, 374.5 MB). Either game's single disc or the
+All three fit a 74-minute CD-R (225.6 MB, 225.6 MB, 374.1 MB). Either game's single disc or the
 omni disc works as its song disc, since each game reads only its own folders.
 
 ## Can I switch games on the omni disc?
@@ -156,13 +157,26 @@ the end, build with `merge3.py --stock-wheels`.
 To open on another song, change `START` in `tools/lib/wheelorder.py`.
 ([merge-plan.md](merge-plan.md#one-alphabetical-wheel-2026-12-28))
 
+## Where did 2ndMIX mode go?
+
+Its 34 songs are on the main wheel now, so the mode was empty and we retired it. Its title code (◄◄►► on Korea2,
+◄◄ on PLUS) goes to the main mode, and Korea2's title no longer advertises it. One difference: in VERSUS these
+songs use their normal single charts, not 2ndMIX's couple charts.
+([merge-plan.md](merge-plan.md#one-alphabetical-wheel-2026-12-28))
+
+## Will my memory card scores survive a new build?
+
+Probably not in the right places. The card's score list follows the main mode's song list, and that list has
+grown. This comes from reading the code; it wasn't tested.
+
 ## Have all the added songs been played?
 
 No, a sample of each kind: on Korea2, La Señorita Virtual, XANADU, TUBTHUMPING, DROP
 THE BOMB, think ya better D, LOVE THIS FEELIN', TRIP MACHINE (luv mix) and IF YOU CAN SAY GOODBYE;
 on PLUS, SHOCK, ROSE, STRICTLY BUSINESS and LUV TO ME (AMD MIX). All eight EuroMIX songs start on both
 games, and I Will Survive was played to the end on both. Every added song shows on the wheel.
-DOUBLE charts weren't played. ([merge-plan.md](merge-plan.md#verified-in-mame))
+The 34 former 2ndMIX songs start on both games too. In DOUBLE and VERSUS, only BRILLIANT 2U (Orchestra) and
+PARANOiA were started. ([merge-plan.md](merge-plan.md#verified-in-mame))
 
 ## Can I add songs from other mixes?
 

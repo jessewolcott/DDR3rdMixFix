@@ -40,6 +40,14 @@ security cassettes. The SuperDisc setup has none.
 and the SuperDisc DVD's PLUS image (`IN/3PG`, `IN/3PC`). This project doesn't patch cassette
 checks. That is why DDR USA is on hold. ([boot-usa.md](boot-usa.md))
 
+### ERROR 140 "File not found" (`FILE=/cdrom/game.dat`) after BOOT INSTALLED
+
+**Cause:** the installed game's boot shell reads DIP switch 4, sees it off and looks for an install image on the CD.
+Images merged before 2026-12-30, stock images and `--no-fixes` ones do this.
+
+**Fix:** turn DIP 4 on and restart; the installed game is fine. To make BOOT INSTALLED work, rebuild with the current
+`merge3.py` and `build3rdfix.py`, then install again. ([installer.md](installer.md#the-installer))
+
 ### ERROR 147 / ERROR 177 "Checksum error" (lists flash chips, e.g. 31M and 27M)
 
 **Cause:** the flash image was changed and `checksum.dat` (0xFE0000) no longer matches. 3rdMIX

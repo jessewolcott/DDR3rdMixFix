@@ -40,7 +40,8 @@ Program changes (all found by pattern, none hard-coded; every word is logged in 
   * 2ndMIX mode, now empty, loses its title code and Korea 2's title prompt (lib/onewheel.py).
   * every lui/addiu (or lui/load/store) pair pointing into a moved block is repointed
     (tools/lib/reloc.py).
-Then the fixes (tools/fix3.py) are applied and the flash checksum resealed.
+Then the boot shell stops checking DIP switch 4, so the installer menu's BOOT INSTALLED works
+(lib/bootshell.py), the fixes (tools/fix3.py) are applied and the flash checksum is resealed.
 
 Writes OUT/GAME.DAT, OUT/CARD.DAT, OUT/DA2/ (the added songs' CD audio, a second folder: the
 program's CD directory reader takes at most 4 sectors of a folder, which Korea 2's 170 stock
@@ -65,6 +66,7 @@ import ddrfs  # noqa: E402
 import fix3  # noqa: E402
 import konami_lz  # noqa: E402
 import mips  # noqa: E402
+import bootshell  # noqa: E402
 import onewheel  # noqa: E402
 import reloc  # noqa: E402
 import ringcd  # noqa: E402
@@ -629,6 +631,14 @@ def main():
     fixes = {"k2": ["ssr", "style", "vivid", "hidden", "timer"], "plus": ["style", "hidden", "timer"]}[a.target]
     if a.no_fixes:
         fixes = []
+    else:       # the installer menu's BOOT INSTALLED
+        img = bytearray(open(g, "rb").read())
+        def log(line):
+            print(line)
+            with open(os.path.join(out, "merge.txt"), "a", encoding="utf-8") as f:
+                f.write(line + "\n")
+        bootshell.patch(img, log)
+        open(g, "wb").write(img)
     fix3.apply(a.target, fixes, out, base_g=g, base_c=c)
     os.remove(g)
     os.remove(c)

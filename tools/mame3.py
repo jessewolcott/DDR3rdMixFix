@@ -65,7 +65,7 @@ def install(chd, entry, out):
     shutil.rmtree(nv, ignore_errors=True)
     shutil.rmtree(snaps, ignore_errors=True)
     os.makedirs(out, exist_ok=True)
-    env = dict(os.environ, DDRS_STOP="900", DDRS_MIX_PRESSES=str(installer.presses_for(entry, len(meta["menu"]))))
+    env = dict(os.environ, DDRS_STOP="900", DDRS_MIX_PRESSES=str(installer.disc_presses(meta, entry)))
     r = subprocess.run(_common(chd, nv, snaps) + ["-snapname", "inst_%i", "-autoboot_script",
                                                   os.path.join(LIB_LUA, "install.lua")],
                        cwd=MAME_DIR, env=env, capture_output=True, text=True, timeout=TIMEOUT)
