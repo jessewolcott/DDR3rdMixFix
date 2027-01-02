@@ -16,7 +16,9 @@ Contents:
 - [Do I have to leave the disc in?](#do-i-have-to-leave-the-disc-in)
 - [Which disc should I burn?](#which-disc-should-i-burn)
 - [Can I switch games on the omni disc?](#can-i-switch-games-on-the-omni-disc)
-- [Why are the added songs in a second folder?](#why-are-the-added-songs-in-a-second-folder)
+- [The song wheel is slow to play previews. Can it be faster?](#the-song-wheel-is-slow-to-play-previews-can-it-be-faster)
+- [Can I use a new disc with a game I installed from an older one?](#can-i-use-a-new-disc-with-a-game-i-installed-from-an-older-one)
+- [Why do the audio files have names like `0.0`?](#why-do-the-audio-files-have-names-like-00)
 - [What order are the songs in?](#what-order-are-the-songs-in)
 - [Where did 2ndMIX mode go?](#where-did-2ndmix-mode-go)
 - [Will my memory card scores survive a new build?](#will-my-memory-card-scores-survive-a-new-build)
@@ -134,19 +136,28 @@ while you play ("NOW LOADING..."), the same as the stock games.
 | PLUS's look and modes | `DDR3rdPlusFix` |
 | Both, switchable | `DDR3rdMixOmni` |
 
-All three fit a 74-minute CD-R (225.6 MB, 225.6 MB, 374.1 MB). Either game's single disc or the
-omni disc works as its song disc, since each game reads only its own folders.
+All three fit a 74-minute CD-R (225.6 MB, 225.6 MB, 374.0 MB). Either game's single disc or the
+omni disc works as its song disc, since each game reads only its own folder.
 
 ## Can I switch games on the omni disc?
 
 Yes: DIP 4 OFF, boot the disc, install the other entry, DIP 4 ON, hold TEST on the first boot.
 Only one game is installed at a time.
 
-## Why are the added songs in a second folder?
+## The song wheel is slow to play previews. Can it be faster?
 
-Korea2 reads at most 4 sectors of a CD folder, about 180 files. Its stock folder has 170; with all
-220 files in one folder, the last ones couldn't be found ("CDROM FILE NOT FOUND -1M"). So each
-game's added audio goes in its own second folder (`3KW` for Korea2, `3PM` for PLUS).
+Use a disc built on 2027-01-01 or later, and install from it. Older builds kept the added songs in a second
+folder, and going from one folder to the other was slow. The new ones have one folder, previews in wheel
+order, and 8x instead of 2x on Korea2.
+
+## Can I use a new disc with a game I installed from an older one?
+
+No. The audio files have new names, so the game stops at "CDROM FILE NOT FOUND". Install again from the
+new disc.
+
+## Why do the audio files have names like `0.0`?
+
+Korea2 reads at most 4 sectors of a CD folder. With short names all 220 files fit, so one folder is enough.
 ([architecture.md](architecture.md#cd-folders))
 
 ## What order are the songs in?

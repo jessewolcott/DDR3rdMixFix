@@ -167,7 +167,7 @@ build are the fixes and the merge's relocations:
 None is in the timer code, the counter's main-loop increment or the timer draw. The programs checked
 were taken from `Source/out/k2/GAME.DAT` and `Source/out/plus_dvd/GAME.DAT`, which the build turns
 into `IN/3KG` and `IN/3PG` on the discs. The disc copies were the ones booted. Their programs differ only in
-the file-path strings that makedisc rewrites (`/DAT/`, `/DA2/`, `CARD.DAT`).
+the file-path strings that makedisc rewrites (`/DAT/`, `CARD.DAT`).
 
 ## MAME evidence
 

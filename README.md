@@ -53,7 +53,7 @@ All built from **your own** discs with the SuperDisc installer, and all fit a CD
 |---|---|---|
 | `DDR3rdKorea2Fix` | 3rdMIX Ver.KOREA2: all 106 songs, all four fixes and the 60 s song wheel | 225.6 MB |
 | `DDR3rdPlusFix` | 3rdMIX PLUS: all 106 songs, the play-style menu, the AMD remixes and the 60 s song wheel | 225.6 MB |
-| `DDR3rdMixOmni` | Both. Pick one from the installer menu | 374.1 MB |
+| `DDR3rdMixOmni` | Both. Pick one from the installer menu | 374.0 MB |
 
 Install it like any 573 mix and leave the disc in: the game reads its songs from it.
 

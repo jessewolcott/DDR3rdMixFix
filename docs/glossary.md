@@ -14,8 +14,7 @@ release ("ONLY IN ASIA EXCLUDING JAPAN."), not the Japanese one, and already has
 **3rdMIX mode.** Mode byte 1 (blue UI), the stock default. With the `ssr` fix it is behind ◄►◄ on
 the title screen.
 
-**3KV, 3KW, 3PL, 3PM.** The CD folders on our discs: Korea 2's stock audio (`3KV`) and added audio
-(`3KW`), PLUS's stock audio (`3PL`) and added audio (`3PM`). `3KV` and `3PL` are the names the
+**3KV, 3PL.** The CD folders on our discs: Korea 2's audio and PLUS's. They are the names the
 SuperDisc DVD uses. [installer.md](installer.md#whats-on-the-discs)
 
 **573, System 573.** Konami's arcade board (PlayStation-based) that runs these games. The *digital*
@@ -59,9 +58,6 @@ BSS before the game's main code runs.
 
 **CUE.** A text cue sheet describing the ISO as one Mode 1 data track, written next to each ISO for
 burning tools that want one.
-
-**DA2.** The folder name the merged programs use for the added songs' audio (`/DA2/D0170.DAT`...).
-It only exists in `Source/out/<game>/DA2/`; `makedisc.py` renames it to `3KW` or `3PM` on the disc.
 
 **Dancing Stage EuroMIX, `euro`.** The European 3rd-era release. Only a donor here: the 8 songs no other
 disc has go to both games. [merge-plan.md](merge-plan.md#euromix-songs-2026-12-28)

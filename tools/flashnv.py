@@ -6,9 +6,9 @@
 
 Only the onboard image is written; the PC card in the copied nvram stays as the install left it
 (there is no --c option). Give it the onboard image *from the built disc* (IN/3KG or IN/3PG,
-extracted from the ISO), not Source/out/<game>/GAME.DAT: makedisc renames the program's /DA2/
-folder to 3KW/3PM and the image names only when it writes the disc, and an image that still says
-/DA2/ stops at "CDROM FILE NOT FOUND -1M" on the first added song (docs/troubleshooting.md).
+extracted from the ISO), not Source/out/<game>/GAME.DAT: makedisc renames Korea 2's /DAT/
+folder to /3KV/ and the image names only when it writes the disc, and an image that still says
+/DAT/ stops at "CDROM FILE NOT FOUND -1M" (docs/troubleshooting.md).
 Pass the new disc's CHD to `mame3.py run --chd`, or the run uses the disc it was installed from.
 
 The ddrshine onboard flash is 8 x 2 MB chips, four 4 MB banks with 16-bit interleave:

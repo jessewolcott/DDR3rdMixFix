@@ -20,8 +20,8 @@ Example (the merged Korea 2 build with its own disc's audio; docs/testing.md):
         --folder "Source/DanceDanceRevolution 3rdMIX VerKorea2/DDR3RDKV2.ISO:DAT"
 
 testdisc.py is the quick test-disc tool from before makedisc.py: text menu only, folders copied
-under their source names (so a stock image reads /DAT/ from the disc), no folder renames and no
-second audio folder. A merged build's added songs read /DA2/, which a test disc doesn't have:
+under their source names (so a stock image reads /DAT/ from the disc), no folder renames. A
+merged build has its own audio files (Source/out/<game>/DAT), which a stock disc's DAT lacks:
 use tools/disc/build3rdfix.py for those. Environment: DDR3_DVD (the SuperDisc DVD image; default
 Source/clarity-with-stage2-dvd.iso, then DDRShine's copy), DDR3_MAME (folder with chdman.exe;
 default H:\Github\mame). The DVD image is required: the installer, INST.STR, CARD.DAT and IN/8G

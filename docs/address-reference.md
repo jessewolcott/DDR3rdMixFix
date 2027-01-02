@@ -152,7 +152,8 @@ From `Source/out/k2/merge.txt`.
 | records | 90 | 115 |
 | song numbers added | | 85-107, 73, 75 |
 | audio table | 0x800bfd20, 170 × 12 B | 0x8000ac00, 220 × 12 B |
-| new path strings (`/DA2/D0170.DAT`-`D0219.DAT`) | | 0x8000b650 |
+| path strings of the added files | | 0x8000b650 |
+| SET CD SPEED value at 0x8009310c | 0x161 KB/s (2x) | 0x584 (8x, as PLUS at 0x80092c2c) |
 | audio state array | 0x8014a040, 0xaa0 B | 0x8000ba00, 0xdc0 B |
 | mdb buffer | 0x8013caf0, 0x1500 B | 0x803b8000, 0x1a00 B |
 | record-count limit (`slti`) at 0x8008c478 | 0x60 | 0x75 |
@@ -187,7 +188,7 @@ From `Source/out/plus_dvd/merge.txt` (the SuperDisc DVD's PLUS image).
 | records | 98 | 115 (STRICTLY BUSINESS replaces the placeholder in place, number 18) |
 | song numbers added | | 95-107, 35, 36, 49, 53 |
 | audio table | 0x800c013c, 184 × 12 B | 0x8000ac00, 220 × 12 B |
-| new path strings (`/DA2/D0184.DAT`-`D0219.DAT`) | | 0x8000b650 |
+| path strings of the added files | | 0x8000b650 |
 | audio state array | 0x80150410, 0xb80 B | 0x8000b900, 0xdc0 B |
 | mdb buffer | 0x8013cfc0, 0x1c00 B | 0x803b8000, 0x1a00 B |
 | record-count limit at 0x8008c094 | 0x80 | 0x75 |
@@ -214,12 +215,10 @@ only, same length):
 
 | Game | String | Becomes | Count in the merged image |
 |---|---|---|---|
-| k2 | `/DAT/` | `/3KV/` | 340 (170 strings, twice: the live program and its stale old copy) |
-| k2 | `/DA2/` | `/3KW/` | 34 |
+| k2 | `/DAT/` | `/3KV/` | 220 |
 | k2 | `/cdrom/game.dat` (boot shell) | `/cdrom/IN/3KG` | 1 |
 | k2 | `/CARD.DAT` (program) | `/IN/3KC` | 2 |
-| plus | `/3PL/` | already `/3PL/` | 368 |
-| plus | `/DA2/` | `/3PM/` | 20 |
+| plus | `/3PL/` | already `/3PL/` | 220 |
 | plus | image names | already `/cdrom/IN/3PG`, `/IN/3PC` | |
 
 Then `checksum.dat` (0xFE0000) is resealed (`cdpaths.reseal_onboard`).

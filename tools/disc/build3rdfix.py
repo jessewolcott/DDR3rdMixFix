@@ -24,9 +24,8 @@ Each game's flash images come from the patch work when it's there, else the stoc
                                                        60 s timer; tools/merge3.py plus)
     usa   Source/out/usa/GAME.DAT                    (on hold; whatever tools/fix3.py wrote there)
 
-and the merge's new audio from Source/out/<game>/DA2, which goes into a second CD folder next to the
-stock one (3KW for k2, 3PM for plus; makedisc --cd-extra). A Source/out/<game>/DAT folder, if
-there is one, replaces the stock folder; the program must name every file, makedisc checks. --stock ignores all
+and the audio from Source/out/<game>/DAT (makedisc --cd), which replaces the stock folder; the
+program must name every file, makedisc checks. --stock ignores all
 of Source/out. makedisc renames the images' boot names, renames the CD folder, and reseals the
 flash checksum; see docs/installer.md.
 
@@ -53,7 +52,7 @@ PATCHED = {"k2": ("k2", True), "usa": ("usa", False), "plus": ("plus_dvd", True)
 
 def overrides(games, stock):
     """makedisc.py override arguments for these games: --onboard/--card from Source/out/<dir>/,
-    --cd from its DAT/ and --cd-extra from its DA2/, each only if present. [] with stock."""
+    --cd from its DAT/, each only if present. [] with stock."""
     args = []
     for g in games:
         if stock:
@@ -66,8 +65,6 @@ def overrides(games, stock):
                 args += ["--card", f"{g}={os.path.join(gd, 'CARD.DAT')}"]
         if os.path.isdir(os.path.join(gd, "DAT")):
             args += ["--cd", f"{g}={os.path.join(gd, 'DAT')}"]
-        if os.path.isdir(os.path.join(gd, "DA2")):
-            args += ["--cd-extra", f"{g}={os.path.join(gd, 'DA2')}"]
     return args
 
 

@@ -20,7 +20,7 @@ Each run writes these files:
 
 * `GAME.DAT` and `CARD.DAT`: songs merged, then the fixes applied by `tools/fix3.py`, with the
   checksum resealed.
-* `DA2/`: the new CD audio files.
+* `DAT/`: the CD audio, stock and added, under short names in wheel order.
 * `merge.txt`: every song, number, flag, slot, audio file and program word changed.
 * `patches.txt`: the fix words.
 
@@ -108,7 +108,7 @@ is found by pattern; none is hardcoded.
 
 1. **Audio table and its strings.**
    - The 12-byte entries {path, key, key2} move out of the program's data. The new
-     "/DA2/Dnnnn.DAT" strings follow them, then the per-entry state array (16 B each).
+     path strings follow them, then the per-entry state array (16 B each).
    - All of it goes into low RAM at 0x8000ac00–0x8000e000. That range is zero in every RAM dump
      of both versions checked (Korea 2 and PLUS).
 2. **Music database buffer.** The mdb buffer moves to the same area: 0x1800 B, room for 109
@@ -138,8 +138,9 @@ is found by pattern; none is hardcoded.
      NOT FOUND -1M".
    - PLUS's stock 3PL folder (184 files) already takes 5 sectors and works, so PLUS's reader takes
      more; its limit was not measured.
-   - Both games get the same layout: the new audio goes into a second folder. The program names
-     it /DA2/; makedisc renames it on the disc to **3KW** (Korea 2) or **3PM** (PLUS).
+   - Until 2027-01-01 the new audio went into a second folder, which made the wheel slow. Now all 220
+     files are in one, with 3-character names that fit in 4 sectors
+     ([architecture.md](architecture.md#cd-folders)).
 7. **Flash writer.** `tools/lib/flashw.py` places the files in free gaps below the checksum block
    (bottom-up first fit). It rewrites the sorted file table and moves the program if it grew.
 
@@ -194,7 +195,7 @@ Not checked:
   which carries the same images).
 
 Testing note: give `flashnv.py` the disc's IN/xxG, not `Source/out/<game>/GAME.DAT`. The image in
-Source/out still says /DA2/; makedisc renames that to 3KW/3PM only when it writes the disc.
+Source/out still says /DAT/ on Korea 2; makedisc renames that to 3KV only when it writes the disc.
 
 ## EuroMIX songs (2026-12-28)
 

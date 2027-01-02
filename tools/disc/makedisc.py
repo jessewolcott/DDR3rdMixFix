@@ -3,7 +3,7 @@
     python tools/disc/makedisc.py build --preset omni --out Source/discs/omni-stock/omni.iso
     python tools/disc/makedisc.py build --preset 5th --out Source/discs/5th-stock/5th.iso
     python tools/disc/makedisc.py build --preset k2 --out Source/discs/k2-fix/k2.iso \\
-        --onboard k2=Source/out/k2/GAME.DAT --card k2=Source/out/k2/CARD.DAT --cd-extra k2=Source/out/k2/DA2
+        --onboard k2=Source/out/k2/GAME.DAT --card k2=Source/out/k2/CARD.DAT --cd k2=Source/out/k2/DAT
     python tools/disc/makedisc.py size [--preset omni]     # what each game needs, vs CD/DVD sizes
     python tools/disc/makedisc.py selftest                 # rename+names on Korea2 == the DVD's IN/3KG
 
@@ -19,8 +19,8 @@ Game data comes from the stock discs under Source/ unless overridden per game:
   --card G=FILE|none the PC card image (CARD.DAT)
   --cd G=DIR         a folder of CD files that replaces the stock folder (e.g. all songs)
   --cd-add G=DIR     files added to / replacing files in the stock folder
-  --cd-extra G=DIR   the game's second folder: the CD audio of songs tools/merge3.py added, which
-                     the program reads as /DA2/ (renamed to the game's extra_cd folder, e.g. 3KW)
+  --cd-extra G=DIR   a second folder, for a program that reads /DA2/ (renamed to the game's
+                     extra_cd folder, e.g. 3KW). Merged builds before 2027-01-01 used it
   --title G=TEXT     the menu title
   --folder G=NAME    the disc folder (3 letters, as long as DAT). Two games may name the same
                      folder (e.g. USA reading Korea2's audio) if every file name they share holds
@@ -49,10 +49,12 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
+sys.path.insert(0, os.path.join(REPO, "tools", "lib"))
 sys.path.insert(0, os.path.join(REPO, "lib", "k573tools", "k573"))   # the shared library
 
 import cdpaths  # noqa: E402
 import discbuild  # noqa: E402
+import fastcd  # noqa: E402
 from discbuild import *  # noqa: E402,F401,F403  source_path, read_image, plan, build, ...
 from iso9660 import Iso  # noqa: E402
 
@@ -74,8 +76,7 @@ GAMES = {
     "k2": dict(title="DDR 3rdMIX KOREA2", engine="3rdMIX", version="Ver.KOREA2",
                onboard=(K2_ISO, "GAME.DAT"), card=(K2_ISO, "CARD.DAT"),
                images=("IN/3KG", "IN/3KC"), cd=[(K2_ISO, "DAT", "3KV")],
-               # songs added by tools/merge3.py read /DA2/ (the game's CD directory reader takes
-               # at most 4 sectors of a folder, ~185 files, so they can't join DAT/)
+               # only for --cd-extra; tools/merge3.py now puts every file in DAT/ (lib/fastcd.py)
                extra_cd=("DA2", "3KW")),
     "usa": dict(title="DDR USA", engine="3rdMIX", version="USA",
                 # on hold: DDR USA's boot program needs DDR USA's own security cassette, which a
@@ -106,6 +107,11 @@ BANNER_RGB = {"k2": (150, 40, 70), "usa": (30, 60, 150), "plus": (150, 110, 20),
 
 discbuild.configure(SOURCE, GAMES, PRESETS, BANNER_RGB, DVD_CANDIDATES)
 WORK = discbuild.WORK
+
+# The merged games' audio goes on the disc in wheel order (tools/lib/fastcd.py); the shared builder
+# sorts by path, so this reorders what it hands to the ISO writer.
+_write_iso = discbuild.isowrite.write
+discbuild.isowrite.write = lambda out, files, **kw: _write_iso(out, fastcd.disc_order(files), **kw)
 
 
 def selftest():

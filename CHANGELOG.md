@@ -3,6 +3,15 @@
 Dates are 2026-12-26 (the first release was built in one day) unless given. Newest first. Commit hashes are this
 repo's.
 
+## 2027-01-01: faster disc loading
+
+- All of a game's audio is in one CD folder again. With the added songs in a second folder, many steps on
+  the song wheel made Korea2 read the folder listing again and PLUS set up the drive from scratch.
+- The song previews are next to each other on the disc, in wheel order.
+- Korea2 asks the drive for 8x, as PLUS does. It asked for 2x.
+- New: `tools/lib/fastcd.py`. The audio files have 3-character names. `merge3.py` writes them all to `DAT/`.
+- A game installed from an older disc needs a new install: it looks for the old file names.
+
 ## 2026-12-30: BOOT INSTALLED works
 
 - The installer menu (k573tools `cad3f52`) opens on BOOT INSTALLED, has a TEST MODE and a new look.

@@ -25,7 +25,7 @@ For every added song it copies, from a donor game:
 
 Program changes (all found by pattern, none hard-coded; every word is logged in merge.txt):
   * the audio table {path, key, key2} grows from its stock count (Korea 2 170, PLUS 184) to 220.
-    The whole table, followed by the new "/DA2/Dnnnn.DAT" path strings, is copied into unused
+    The whole table, followed by the new path strings, is copied into unused
     low RAM at 0x8000ac00 by an entry stub appended to the program (add_entry_stub); the stock
     path strings stay where they are and the stock entries keep pointing at them. The count
     limits in the audio code (slti/sltiu count, count + 1) are raised.
@@ -40,14 +40,13 @@ Program changes (all found by pattern, none hard-coded; every word is logged in 
   * 2ndMIX mode, now empty, loses its title code and Korea 2's title prompt (lib/onewheel.py).
   * every lui/addiu (or lui/load/store) pair pointing into a moved block is repointed
     (tools/lib/reloc.py).
+  * all audio file names become short ones in wheel order, so that one CD folder holds them all, and
+    Korea 2 asks the drive for 8x as PLUS does (lib/fastcd.py).
 Then the boot shell stops checking DIP switch 4, so the installer menu's BOOT INSTALLED works
 (lib/bootshell.py), the fixes (tools/fix3.py) are applied and the flash checksum is resealed.
 
-Writes OUT/GAME.DAT, OUT/CARD.DAT, OUT/DA2/ (the added songs' CD audio, a second folder: the
-program's CD directory reader takes at most 4 sectors of a folder, which Korea 2's 170 stock
-files already fill), OUT/merge.txt (what came from where, every program word changed) and
-OUT/patches.txt (the fix words). tools/disc/makedisc.py renames /DA2/ to 3KW (Korea 2) or 3PM
-(PLUS) when it builds a disc. All of the output is Konami data: Source/ only.
+Writes OUT/GAME.DAT, OUT/CARD.DAT, OUT/DAT/ (the CD audio, stock and added), OUT/merge.txt (what
+came from where, every program word changed) and OUT/patches.txt (the fix words). All of the output is Konami data: Source/ only.
 """
 import argparse
 import os
@@ -61,6 +60,7 @@ sys.path.insert(0, os.path.join(HERE, "lib"))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "lib", "k573tools", "k573"))   # the shared library
 
 import audiotab  # noqa: E402
+import fastcd  # noqa: E402
 import cmschart  # noqa: E402
 import ddrfs  # noqa: E402
 import fix3  # noqa: E402
@@ -76,7 +76,7 @@ from flashw import FlashWriter  # noqa: E402
 from iso9660 import Iso  # noqa: E402
 
 REC = 56                  # bytes per music-database (mdb) record
-EXTRA_DIR = "DA2"         # CD folder of the added songs' audio (makedisc renames it per game)
+CD_DIR = {"k2": "DAT", "plus": "3PL"}   # the CD folder the program reads (makedisc: DAT -> 3KV)
 SUFFIXES = (".cms", ".lmp", ".per", "_cd.cmt", "_ta.cmt", "_bk.cmt")
 # Unused low RAM (below the program's 0x80010000 load address) for the moved tables. It stays
 # zero in every RAM dump of Korea 2 and PLUS sessions (docs/merge-plan.md). low_ram_layout()
@@ -217,7 +217,7 @@ def build(target, out, dry=False, wheels=True):
     song on the main wheel (onewheel.py), in alphabetical order (wheelorder.py); else the stock modes and
     order, with the added songs at the end.
     Writes OUT/GAME.DAT.merged and OUT/CARD.DAT.merged (the merged images, before the fixes and
-    before the reseal; main() hands them to fix3.apply and deletes them), OUT/DA2/ and
+    before the reseal; main() hands them to fix3.apply and deletes them), OUT/DAT/ and
     OUT/merge.txt. Returns the two .merged paths, or None for a dry run."""
     log = []
     tv = Target(target)
@@ -344,7 +344,7 @@ def build(target, out, dry=False, wheels=True):
         blob += struct.pack("<III", lay["strings"] + 16 * i, k1, k2)
     assert len(blob) == lay["strings"] - lay["table"]
     for i in range(at.count, total):
-        blob += f"/{EXTRA_DIR}/D{i:04d}.DAT".encode().ljust(16, b"\0")
+        blob += f"/{CD_DIR[target]}/D{i:04d}.DAT".encode().ljust(16, b"\0")
     plog = []
     reloc.repoint(exe, at.base, at.end, lay["table"], plog)
     reloc.repoint(exe, state, state + 16 * at.count, lay["state"], plog)
@@ -368,6 +368,7 @@ def build(target, out, dry=False, wheels=True):
         ringcd.raise_sheet_count(exe, p, discs.name, old_sheets, len(discs.data), plog)
     if wheels:
         onewheel.program(target, exe, plog)
+    fastcd.set_speed(exe, p.base, plog)
     exe, slog = add_entry_stub(exe, bytes(blob), lay["table"])
     log += plog + slog
     # program back into flash (raw; it grew, so it may move to a free run)
@@ -382,6 +383,10 @@ def build(target, out, dry=False, wheels=True):
         fs.put(name, z, 1)
     log.append("disc sheets written: " + ", ".join(sorted(discs.changed)))
     fs.write_table()
+    cd_names = fastcd.names(recs + new_recs, total)
+    n = fastcd.rename(G, CD_DIR[target], cd_names)
+    log.append(f"CD file names: {n} path strings renamed, in wheel order: " +
+               ", ".join(f"D{i:04d}={cd_names[i]}" for i in range(total)))
     log.append(f"flash: {len(fs.table)} files, {fs.free_sectors() * 0x800 / 1e6:.2f} MB free below the checksum")
 
     os.makedirs(out, exist_ok=True)
@@ -389,17 +394,15 @@ def build(target, out, dry=False, wheels=True):
     cpath = os.path.join(out, "CARD.DAT")
     open(gpath + ".merged", "wb").write(G)
     open(cpath + ".merged", "wb").write(C)
-    # CD audio of the added songs: a second folder (the program's CD directory reader takes at
-    # most 4 sectors of a folder, about 185 files, so they cannot join DAT/). The stock folder
-    # is left as it is on the game disc.
-    shutil.rmtree(os.path.join(out, "DAT"), ignore_errors=True)
-    dat = os.path.join(out, EXTRA_DIR)
-    shutil.rmtree(dat, ignore_errors=True)
+    # CD audio, stock and added, in one folder under the short names (fastcd.py)
+    for old in ("DA2", "DAT"):
+        shutil.rmtree(os.path.join(out, old), ignore_errors=True)
+    dat = os.path.join(out, "DAT")
     os.makedirs(dat)
-    for dvid, src, dst in dat_copies:
+    for dvid, src, dst in [(target, i, i) for i in range(at.count)] + dat_copies:
         data = Donor.get(dvid).game_iso.read_file(f"DAT/D{src:04d}.DAT")
-        open(os.path.join(dat, f"D{dst:04d}.DAT"), "wb").write(data)
-    log.append(f"CD: {len(dat_copies)} new files -> {dat} (read as /{EXTRA_DIR}/; the stock DAT/ is unchanged)")
+        open(os.path.join(dat, cd_names[dst]), "wb").write(data)
+    log.append(f"CD: {total} files ({len(dat_copies)} of them new) -> {dat} (read as /{CD_DIR[target]}/)")
     with open(os.path.join(out, "merge.txt"), "w", encoding="utf-8") as f:
         f.write("\n".join(log) + "\n")
     print("\n".join(log))

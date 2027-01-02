@@ -28,7 +28,7 @@ Contents:
         v
  tools/merge3.py k2|plus    adds the missing songs: flash files, mdb records, audio table,
         |                   program relocation (tools/lib/audiotab.py, reloc.py, flashw.py, mips.py)
-        |                   -> Source/out/<k2|plus_dvd>/GAME.DAT.merged, CARD.DAT.merged, DA2/, merge.txt
+        |                   -> Source/out/<k2|plus_dvd>/GAME.DAT.merged, CARD.DAT.merged, DAT/, merge.txt
         v
  tools/fix3.py (apply)      S.S.R., play-style pop-up, VIVID, AMD remixes, 60 s timer;
         |                   reseals checksum.dat (tools/lib/reseal.py, checksum.py)
@@ -81,6 +81,7 @@ Side tools: `tools/songmatrix.py` (the cross-version song matrix in [versions.md
 | `checksum.py` | `checksum.dat`: block sums, verify, regenerate | DDRShine, card count 0 = no card |
 | `reseal.py` | Reseals a 3rd-era image using the spare bytes at 0xFE3C00 | this repo |
 | `audiotab.py` | Finds a program's CD audio table and path strings | this repo |
+| `fastcd.py` | One audio folder in wheel order, and 8x on Korea 2 | this repo |
 | `mips.py` | `Prog` (a PS-X EXE: words, address/offset maths, `refs`, `calls`, `func_start`), disassembly via capstone, `find_gp` | this repo |
 | `cmschart.py` | Splits a chart file (`.cms`) into its charts and drops EuroMIX's beginner chart; run it for a self-test | this repo |
 | `ringcd.py` | The mini jackets on the Select Music ring (`data/tim/allcd/`): read, write, add a sheet, raise the program's sheet count | this repo |
@@ -266,15 +267,25 @@ and the tools only ever replace one with another of the same length.
 
 | Game | Program reads | On our discs |
 |---|---|---|
-| Korea 2 | `/DAT/D0000.DAT`-`D0169.DAT`, `/DA2/D0170.DAT`-`D0219.DAT` | `3KV/` (170 files), `3KW/` (50) |
-| PLUS (DVD image) | `/3PL/D0000.DAT`-`D0183.DAT`, `/DA2/D0184.DAT`-`D0219.DAT` | `3PL/` (184), `3PM/` (36) |
+| Korea 2 | `/DAT/0.0`-`/DAT/6.3` | `3KV/` (220 files) |
+| PLUS (DVD image) | `/3PL/0.0`-`/3PL/6.3` | `3PL/` (220 files) |
 
-The **second folder** exists because Korea 2's CD directory reader reads at most 4 sectors of a
-folder. A sector holds about 46 directory records for these names, so 4 sectors hold about 180
-files; 170 fit, 220 don't, and the files that would fall in a 5th sector raise "CDROM FILE NOT
-FOUND -1M". `merge3.py` writes the new files to `DA2/` and names them `/DA2/...` in the program;
-`makedisc.py --cd-extra` puts them on the disc and renames `/DA2/` to `3KW` or `3PM`, so each game's
-second folder doesn't clash with the other's on the omni disc.
+A stock game names the files `D0000.DAT`, `D0001.DAT`, ... The merged ones have short names, for speed
+(`lib/fastcd.py`):
+
+- **One folder.** The games keep the listing of one folder at a time. When the next file was in another
+  folder, Korea 2 read that listing from the start of the disc, and PLUS identified the drive, mounted
+  the disc and set its speed again. The first merged builds had a second folder for the added songs, so this
+  happened all over the alphabetical wheel.
+- **3-character names.** Korea 2 reads at most 4 sectors of a folder. An entry takes 33 bytes plus the name,
+  so 4 sectors hold about 190 names like `D0000.DAT`, or 223 of 3 characters. PLUS reads 8 sectors.
+- **Wheel order.** Names count up in base 36: the 106 previews as the wheel shows them going right, the
+  106 songs in the same order, then the 8 other files. `makedisc.py` lays the files out by name for both
+  games together, so on the omni disc too the next preview is at most one file away.
+- **8x.** At start-up the game sends the drive SET CD SPEED: 0x161 KB/s (2x) on Korea 2, 0x584 (8x) on PLUS.
+  The merge gives Korea 2 PLUS's value.
+
+`merge.txt` lists which number got which name.
 
 `makedisc.py` then lists every literal `DIR/FILE.EXT` path in the program (`cdpaths.literal_paths`)
 and stops if one isn't on the disc.
@@ -311,9 +322,9 @@ MAME tools read it to find the menu.
 
 | Disc | Volume | Menu header | Sectors | Bytes |
 |---|---|---|---|---|
-| `DDR3rdKorea2Fix` | `DDR3K2FIX` | 3RD KOREA2 / INSTALLER | 110,415 | 226,129,920 |
-| `DDR3rdPlusFix` | `DDR3PLUSFIX` | 3RD PLUS / INSTALLER | 110,414 | 226,127,872 |
-| `DDR3rdMixOmni` | `DDR3OMNI` | 3RD MIX OMNI / INSTALLER | 182,885 | 374,548,480 |
+| `DDR3rdKorea2Fix` | `DDR3K2FIX` | 3RD KOREA2 / INSTALLER | 110,170 | 225,628,160 |
+| `DDR3rdPlusFix` | `DDR3PLUSFIX` | 3RD PLUS / INSTALLER | 110,170 | 225,628,160 |
+| `DDR3rdMixOmni` | `DDR3OMNI` | 3RD MIX OMNI / INSTALLER | 182,641 | 374,048,768 |
 
 ## Design rules
 

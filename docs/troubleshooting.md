@@ -85,18 +85,20 @@ boot. A file past that can't be found. The merged images hold 1079 (Korea 2) and
 
 ### "CDROM FILE NOT FOUND -1M" (when a song loads)
 
-Three causes were seen:
+Four causes are known:
 
 1. **A CD folder too big for the directory reader.** Korea 2 reads at most 4 sectors of a folder
    (about 180 files). With all 220 audio files in one folder, the files in the 5th sector raised
-   this error. **Fix:** the merge puts the added songs' audio in a second folder (`DA2/`, renamed to
-   `3KW`/`3PM` on the disc). Don't add files to `3KV/` with `makedisc.py --cd-add`.
+   this error. **Fix:** the merge gives the files 3-character names, so up to 223 fit. Don't add
+   files with long names to `3KV/` with `makedisc.py --cd-add`.
    ([merge-plan.md](merge-plan.md#what-the-merge-changes), step 6)
 2. **Quick-flashing the image from `Source/out/` instead of the one on the disc.**
-   `Source/out/<game>/GAME.DAT` still names `/DA2/`; `makedisc.py` renames it to `3KW`/`3PM` only
-   in the copy it writes to the disc. **Fix:** give `tools/flashnv.py` the disc's `IN/3KG` or
+   `Source/out/k2/GAME.DAT` still names `/DAT/`; `makedisc.py` renames it to `/3KV/` only in the
+   copy it writes to the disc. **Fix:** give `tools/flashnv.py` the disc's `IN/3KG` or
    `IN/3PG` (extract it from the ISO). ([testing.md](testing.md#quick-test-without-an-install))
-3. **Booting with the wrong disc.** A quick-flashed run still uses the CHD it was installed from
+3. **A game installed from a disc built before 2027-01-01, with a newer disc in the drive** (or the
+   other way round). The audio files have new names. **Fix:** install again from the disc you use.
+4. **Booting with the wrong disc.** A quick-flashed run still uses the CHD it was installed from
    unless told otherwise. **Fix:** pass the new disc to `mame3.py run --chd`.
 
 On a cabinet: make sure the disc you leave in the drive is one that carries that game's folders
@@ -227,15 +229,15 @@ much more was added than the current plan.
 
 Put `PSX.EXE` in `Source/superdisc/`, or set `DDRFIX_SUPERDISC` to the DVD image or a `PSX.EXE`.
 
-### `k2: the program reads N files that aren't on the disc: ['3KW/D0170.DAT', ...]`
+### `k2: the program reads N files that aren't on the disc: ['3KV/0.0', ...]`
 
 The onboard image names files the disc won't have: usually a merged image built without its
-`DA2/` folder (`--cd-extra` missing, or `Source/out/k2/DA2/` deleted). Rerun `merge3.py` or pass
-`--cd-extra k2=Source/out/k2/DA2`. `build3rdfix.py` passes it when the folder exists.
+audio folder (`--cd` missing, or `Source/out/k2/DAT/` deleted). Rerun `merge3.py` or pass
+`--cd k2=Source/out/k2/DAT`. `build3rdfix.py` passes it when the folder exists.
 
 ### `k2: no '/DA2/' or '/3KW/' in the onboard image`
 
-`--cd-extra` was given for an image that has no second folder (a stock image).
+`--cd-extra` was given for an image that has no second folder. Current builds have none.
 
 ### `unexpected default image path in PSX.EXE`
 

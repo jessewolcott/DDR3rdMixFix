@@ -145,14 +145,14 @@ then the fixes. The last lines should be:
 
 ```
 flash: 1079 files, 1.60 MB free below the checksum
-CD: 50 new files -> ...\Source\out\k2\DA2 (read as /DA2/; the stock DAT/ is unchanged)
+CD: 220 files (50 of them new) -> ...\Source\out\k2\DAT (read as /DAT/)
 k2: ssr     8001d8ac 24020001 -> 24020002  title idle reset: mode = 1 -> 2
 ...
 k2: timer   80075430 284201c2 -> 28420708  update: time up
 k2: checksum resealed (57 blocks bad before, 0 after); wrote ...\Source\out\k2
 ```
 
-and for PLUS `flash: 1075 files, 1.68 MB free`, `CD: 36 new files` and `checksum resealed (34
+and for PLUS `flash: 1075 files, 1.68 MB free`, `CD: 220 files (36 of them new)` and `checksum resealed (34
 blocks bad before, 0 after)`. "0 after" is what matters.
 
 What's in each output folder:
@@ -161,7 +161,7 @@ What's in each output folder:
 |---|---|
 | `GAME.DAT` | The 16 MB onboard flash image: all songs, the fixes, resealed |
 | `CARD.DAT` | The 16 MB PC card image (unchanged from the source) |
-| `DA2/` | The added songs' CD audio: 50 files on Korea2 (`D0170.DAT`-`D0219.DAT`), 36 on PLUS (`D0184.DAT`-`D0219.DAT`) |
+| `DAT/` | The CD audio, stock and added: 220 files, named in wheel order (`0.0`-`6.3`) |
 | `merge.txt` | Every song, number, flag, slot, audio file and program word the merge changed |
 | `patches.txt` | Every word the fixes changed |
 
@@ -178,19 +178,19 @@ Expected (paths shortened):
 ```
 == DDR3rdKorea2Fix
  0 3rdMIX KOREA2 FIX            /cdrom/IN/3KG /cdrom/IN/3KC
-   k2: folders {'3KV': 170, '3KW': 50}; /DAT/ -> /3KV/ x170; /DA2/ -> /3KW/ x50; game.dat -> IN/3KG x1, /CARD.DAT -> IN/3KC x1; checksum.dat resealed; 220 literal CD paths, all on the disc
+   k2: folders {'3KV': 220}; /DAT/ -> /3KV/ x220; game.dat -> IN/3KG x1, /CARD.DAT -> IN/3KC x1; checksum.dat resealed; 220 literal CD paths, all on the disc
 wrote ...\DDR3rdKorea2Fix.iso (225.6 MB) and ...\DDR3rdKorea2Fix.chd
 fits: CD-R 74 min (650 MB), CD-R 80 min (700 MB), CD-R 90 min (800 MB), CD-R 99 min (870 MB), DVD-R single layer (4.7 GB)
 == DDR3rdPlusFix
  0 3rdMIX PLUS FIX              /cdrom/IN/3PG /cdrom/IN/3PC
-   plus: folders {'3PL': 184, '3PM': 36}; /DAT/ -> /3PL/ x184 (already); /DA2/ -> /3PM/ x36; ; checksum.dat resealed; 220 literal CD paths, all on the disc
+   plus: folders {'3PL': 220}; /DAT/ -> /3PL/ x220 (already); ; 220 literal CD paths, all on the disc
 wrote ...\DDR3rdPlusFix.iso (225.6 MB) and ...\DDR3rdPlusFix.chd
 ...
 == DDR3rdMixOmni
  0 3rdMIX KOREA2 FIX            /cdrom/IN/3KG /cdrom/IN/3KC
  1 3rdMIX PLUS FIX              /cdrom/IN/3PG /cdrom/IN/3PC
    ...
-wrote ...\DDR3rdMixOmni.iso (374.1 MB) and ...\DDR3rdMixOmni.chd
+wrote ...\DDR3rdMixOmni.iso (374.0 MB) and ...\DDR3rdMixOmni.chd
 ```
 
 The counts are doubled (`x340`, not 170) because the merged image still holds the old copy of the
@@ -248,6 +248,6 @@ need on the cabinet (a 32 MB PC card in slot 2, the digital I/O board, a CD driv
 ## Starting over
 
 Everything the tools write is under `Source/out/`, `Source/work/` and `Source/runs/`. To redo a
-step, run it again: each tool overwrites its own outputs (`merge3.py` clears its `DA2/` folder
+step, run it again: each tool overwrites its own outputs (`merge3.py` clears its `DAT/` folder
 first). To go back to stock on a cabinet, see the
 [FAQ](faq.md#how-do-i-get-the-stock-game-back).

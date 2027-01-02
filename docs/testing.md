@@ -122,6 +122,6 @@ python tools/flashnv.py --from Source/runs/plusdvd --out Source/runs/plusm_nv --
 python tools/mame3.py run --out Source/runs/plusm_nv --chd Source/out/discs/DDR3rdPlusFix/DDR3rdPlusFix.chd --seq Source/seq/wheel_all.txt --name wheel
 ```
 
-Give it the image **from the built disc** (`IN/3KG`, `IN/3PG`): makedisc renames the folders in it
-(`/DA2/` → `3KW`/`3PM`). The image in `Source/out/` still says `/DA2/`, and the game then stops at
-"CDROM FILE NOT FOUND -1M" on the first added song. `--chd` makes the run use the new disc.
+Give it the image **from the built disc** (`IN/3KG`, `IN/3PG`): makedisc renames Korea2's folder in
+it (`/DAT/` → `/3KV/`). The image in `Source/out/` still says `/DAT/`, and the game then stops at
+"CDROM FILE NOT FOUND -1M". `--chd` makes the run use the new disc.
